@@ -21,22 +21,34 @@
 #   Sirve para probar límites y watchdog sin el robot (por ejemplo con la
 #   simulación de Gazebo o con "ros2 topic pub").
 #
-#   ESTADO: el modo --simular está probado. El envío real al R1 NO está probado:
-#   los nombres del módulo y de los métodos del SDK para el R1 son A VERIFICAR
-#   (referencia del R1: unitree_sdk2py.r1.loco.r1_loco_client.LocoClient). También
-#   A VERIFICAR que el SDK (CycloneDDS propio) y ROS 2 convivan en el mismo
-#   proceso; si no, separar en dos procesos.
+#   ESTADO (2026-12-23): el modo --simular está probado. El modo real se probó SIN
+#   robot contra robot_r1_falso.py (atiende el mismo servicio del SDK): el SDK
+#   (unitree_sdk2py, su propio CycloneDDS en el dominio 0) y rclpy conviven en el
+#   mismo proceso, con CycloneDDS o Fast DDS en ROS y en modo local o red. Con el
+#   R1 real, A VERIFICAR (respuestas, demoras, estado de marcha).
 #
-# Requisitos (modo real): unitree_sdk2_python instalado; robot en modo de marcha
-#   normal, con la persona a cargo del control remoto lista para detenerlo.
+#   Las llamadas del SDK ESPERAN RESPUESTA: sin robot que responda, cada una
+#   bloquea hasta --timeout-sdk. Por eso el envío corre en un HILO APARTE (el nodo
+#   de ROS nunca se bloquea y el watchdog sigue funcionando) y manda siempre la
+#   orden más reciente. Si el robot no responde, se avisa una vez por segundo.
+#   Además, cada orden de velocidad vale --duracion s en el robot (1 s, como
+#   LocoClient.Move): si el puente se cuelga o se corta la red, el robot se
+#   detiene solo después de ese tiempo (A VERIFICAR con el R1).
+#
+# Requisitos (modo real): unitree_sdk2_python (desde su código fuente: la instalación
+#   normal no incluye unitree_sdk2py.r1, ver R06) y cyclonedds==0.10.2; robot en
+#   modo de marcha normal (no en modo debug), con la persona a cargo del control
+#   remoto lista para detenerlo.
 #
 # Cómo se usa:
 #   ./scripts/navegacion/puente_cmd_vel_r1.py --simular
 #   ./scripts/navegacion/puente_cmd_vel_r1.py --interfaz eth0          # robot real (A VERIFICAR)
 #   ./scripts/navegacion/puente_cmd_vel_r1.py --interfaz eth0 --vx-max 0.2 --wz-max 0.4
+#   Prueba del modo real sin robot: robot_r1_falso.py --interfaz lo  y  --interfaz lo acá
 # =============================================================================
 import argparse
 import sys
+import threading
 import time
 
 import rclpy
@@ -59,23 +71,82 @@ class RobotSimulado:
     def detener(self):
         print("[simulado] StopMove()", flush=True)
 
+    def cerrar(self):
+        self.detener()
+
 
 class RobotR1:
-    """Marcha de alto nivel del R1 con unitree_sdk2_python (A VERIFICAR)."""
+    """Marcha de alto nivel del R1 con unitree_sdk2_python, enviada desde un hilo aparte.
 
-    def __init__(self, interfaz):
+    mover() y detener() no llaman al SDK: dejan la orden en un "buzón" de un solo
+    lugar (la más reciente reemplaza a la anterior) y el hilo de envío la manda.
+    Así una llamada lenta o sin respuesta no frena el nodo de ROS 2.
+    """
+
+    def __init__(self, interfaz, timeout, duracion, log):
         from unitree_sdk2py.core.channel import ChannelFactoryInitialize
-        from unitree_sdk2py.r1.loco.r1_loco_client import LocoClient   # A VERIFICAR
+        from unitree_sdk2py.r1.loco.r1_loco_client import LocoClient   # verificado en el SDK (2026-12-23)
         ChannelFactoryInitialize(0, interfaz)          # DDS dominio 0 de Unitree
         self.cliente = LocoClient()
-        self.cliente.SetTimeout(10.0)
+        self.cliente.SetTimeout(timeout)               # cada llamada espera como mucho esto
         self.cliente.Init()
+        self.duracion, self.log = duracion, log
+        self.buzon = None                              # ("mover", vx, vy, wz) | ("detener",)
+        self.hay_orden = threading.Condition()
+        self.fin = False
+        self.fallas, self.ultimo_aviso = 0, 0.0
+        self.hilo = threading.Thread(target=self._enviar_en_hilo, daemon=True)
+        self.hilo.start()
 
     def mover(self, vx, vy, wz):
-        self.cliente.Move(vx, vy, wz)
+        self._dejar(("mover", vx, vy, wz))
 
     def detener(self):
-        self.cliente.StopMove()
+        self._dejar(("detener",))
+
+    def _dejar(self, orden):
+        with self.hay_orden:
+            self.buzon = orden
+            self.hay_orden.notify()
+
+    def _mandar(self, orden):
+        """Una llamada al SDK. SetVelocity es lo que hacen Move y StopMove, pero devuelve el código."""
+        if orden[0] == "mover":
+            return self.cliente.SetVelocity(orden[1], orden[2], orden[3], self.duracion)
+        return self.cliente.SetVelocity(0.0, 0.0, 0.0, 1.0)            # = StopMove()
+
+    def _enviar_en_hilo(self):
+        while True:
+            with self.hay_orden:
+                while self.buzon is None and not self.fin:
+                    self.hay_orden.wait()
+                if self.fin:
+                    return
+                orden, self.buzon = self.buzon, None
+            codigo = self._mandar(orden)
+            self._informar(codigo)
+
+    def _informar(self, codigo):
+        if codigo == 0:
+            if self.fallas:
+                self.log.info(f"el robot vuelve a responder (después de {self.fallas} órdenes sin respuesta)")
+            self.fallas = 0
+            return
+        self.fallas += 1
+        if time.monotonic() - self.ultimo_aviso >= 1.0:
+            self.ultimo_aviso = time.monotonic()
+            causa = {3102: "no se pudo enviar: nadie atiende el servicio",
+                     3104: "sin respuesta a tiempo"}.get(codigo, "error del SDK")
+            self.log.warn(f"EL ROBOT NO RESPONDE: código {codigo} ({causa}); {self.fallas} órdenes seguidas")
+
+    def cerrar(self):
+        """Detiene el hilo y manda StopMove() directamente (espera la respuesta)."""
+        with self.hay_orden:
+            self.fin = True
+            self.hay_orden.notify()
+        self.hilo.join(timeout=2.0)
+        codigo = self._mandar(("detener",))
+        print(f"StopMove() al cerrar: código {codigo}{' (ok)' if codigo == 0 else ' (SIN RESPUESTA)'}", flush=True)
 
 
 def limitar(v, maximo, minimo=None):
@@ -125,10 +196,17 @@ def main():
     p.add_argument("--vx-min", type=float, default=-0.10)
     p.add_argument("--vy-max", type=float, default=0.10)
     p.add_argument("--wz-max", type=float, default=0.60)
+    p.add_argument("--timeout-sdk", type=float, default=0.2,
+                   help="s de espera de cada respuesta del robot (0.2; A VERIFICAR con el R1)")
+    p.add_argument("--duracion", type=float, default=1.0,
+                   help="s que vale cada orden de velocidad en el robot (1.0, como LocoClient.Move)")
     a = p.parse_args(rclpy.utilities.remove_ros_args(sys.argv)[1:])
 
-    robot = RobotSimulado() if a.simular else RobotR1(a.interfaz)
     rclpy.init()
+    if a.simular:
+        robot = RobotSimulado()
+    else:
+        robot = RobotR1(a.interfaz, a.timeout_sdk, a.duracion, rclpy.logging.get_logger("puente_cmd_vel_r1"))
     nodo = Puente(a, robot)
     try:
         rclpy.spin(nodo)
@@ -141,7 +219,7 @@ def main():
         if rclpy.ok():
             raise
     finally:
-        robot.detener()            # siempre detener al salir
+        robot.cerrar()             # siempre detener al salir
         rclpy.try_shutdown()
 
 

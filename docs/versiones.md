@@ -178,3 +178,11 @@ carpetas aparte para no pisar las compilaciones de Jazzy:
 | Driver del L2 | Compila sin cambios (2 min 51 s emulado), con `lib/aarch64/libunilidar_sdk2.a` |
 | Herramientas de `scripts/sensor/` | Compilan sin cambios (37 s emulado) |
 | Point-LIO | Compila (7 min 49 s emulado, `MP_PROC_NUM=1`) con rutas de OpenSSL y FLANN explícitas por una rareza de CMake bajo QEMU (R07, 8.3) |
+
+### SDK de Unitree en el contenedor Humble (2026-12-23, R06 sección 3)
+
+| Componente | Versión | Dónde |
+|---|---|---|
+| `unitree_sdk2_python` | commit `814556d15970dd2ecf1c9984e845ca02ab07e206` (2026-09-21), paquete 1.0.1 | `~/lidar_ws_humble/unitree_sdk2_python` (se usa desde el código fuente, por `PYTHONPATH`) |
+| `cyclonedds` (Python), rueda de PyPI | 0.10.2 (trae `libddsc-62ba48e6.so.0.11.0` propia) | `~/lidar_ws_humble/python_usuario` (`PYTHONUSERBASE`) |
+| `cyclonedds` (Python), compilado contra la CycloneDDS de ROS | 0.10.2 sobre `ros-humble-cyclonedds` 0.10.5 | `~/lidar_ws_humble/python_usuario_fuente` (prueba del caso de la Jetson: no hay rueda aarch64) |

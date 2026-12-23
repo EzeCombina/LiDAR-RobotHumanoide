@@ -121,12 +121,13 @@ configuración de red de la `192.168.123.164`; no hacer `apt upgrade`; procesos 
 ### 11. Puente hacia la marcha (R06)
 
 - [ ] En la Jetson, con el entorno del proyecto: `puente_cmd_vel_r1.py --simular` y `ros2 topic pub`
-      (R06, 2): límites y watchdog como en la PC.
+      (R06, 2), y el modo real contra `robot_r1_falso.py --interfaz lo` (R06, 3.2).
 - [ ] `python3 -c "from unitree_sdk2py.r1.loco.r1_loco_client import LocoClient"` (lo informa también
       `relevar_jetson.sh`). Si no existe, revisar el SDK que usa el equipo de movilidad.
 - [ ] **Robot en su soporte, patas libres**, velocidades mínimas (`--vx-max 0.15 --wz-max 0.3`):
-      órdenes a mano muy lentas, sentido de cada eje, y que el watchdog lo detiene al cortar
-      `ros2 topic pub` y al cerrar el puente (R06, 3).
+      órdenes a mano muy lentas, sentido de cada eje, que el watchdog lo detiene al cortar
+      `ros2 topic pub` y al cerrar el puente, y que se detiene solo ~1 s después de **desenchufar
+      el cable de red** con órdenes en curso (duración de cada orden) (R06, 4).
 - [ ] Recién después, en el piso con el control remoto en la mano. Nav2 completo, otro día (R01, 7).
 
 ### 12. Al terminar

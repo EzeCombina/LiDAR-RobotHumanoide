@@ -875,3 +875,20 @@ El usuario aprobó el cambio de `procesar_grabacion.sh` (espera de 2 s).
   Quedan `lidar-humble:x86` (5,09 GB) y su base `osrf/ros:humble-desktop` (comparten capas): Docker
   en 5,1 GB, `/` de 13 a 17 GB libres. La estimación previa (6,5–7 GB) fue alta por las capas
   compartidas. R07 8 indica cómo regenerar la imagen aarch64.
+- **Puente con el SDK real, sin robot:** `unitree_sdk2_python` commit `814556d` (1.0.1) y
+  `cyclonedds==0.10.2` en el contenedor Humble. Hallazgos del SDK: `unitree_sdk2py/r1` no tiene
+  `__init__.py` y `pip install .` no incluye el módulo del R1 (`No module named
+  'unitree_sdk2py.r1'`); `pip install --user -e .` falló con el pip 22 (`setup.py develop` quiso
+  escribir en `/usr/local`): se usa desde el código fuente por `PYTHONPATH`, que ahora agrega
+  `entorno_ros_robot.sh`. No hay rueda de `cyclonedds==0.10.2` para aarch64: se probó compilarla
+  contra la CycloneDDS de ROS (prefijo de enlaces, `CYCLONEDDS_HOME`). La API del R1 coincide con
+  la del puente (`LocoClient`, servicio `sport`; `Move` = `SetVelocity(..., duración 1 s)`).
+  Herramienta nueva `scripts/navegacion/robot_r1_falso.py` (servidor del SDK que atiende el
+  servicio de marcha). **El SDK y rclpy conviven en el mismo proceso** (CycloneDDS o Fast DDS en
+  ROS, modo local o red, `cyclonedds` con su librería o con la de ROS): 20 órdenes/s limitadas,
+  `StopMove` del watchdog y del cierre. No hizo falta separar el puente en dos procesos. Problema
+  encontrado: las llamadas del SDK esperan respuesta y, sin robot, cada una bloqueaba 10 s
+  (`SetTimeout(10.0)`): el watchdog llegaba ~5 s tarde y el cierre tardaba ~10 s. El puente ahora
+  envía desde un hilo aparte (siempre la orden más reciente), con `--timeout-sdk 0.2` y avisos
+  `EL ROBOT NO RESPONDE: código 3102/3104`; watchdog a 0,2 s y cierre en 0,1–0,3 s en todos los
+  casos. `--simular` vuelto a probar en Humble y Jazzy. R06 sección 3 nueva.

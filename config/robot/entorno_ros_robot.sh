@@ -16,6 +16,8 @@
 #               La PC tiene que cargar este mismo archivo con "red" y su interfaz
 #               (y usar Humble: Jazzy y Humble no se comunican de forma confiable).
 #   3. Carga los espacios de trabajo del driver y de Point-LIO, si existen.
+#   4. Agrega a PYTHONPATH el SDK de Unitree (unitree_sdk2_python), si existe, para
+#      el puente R06 en modo real.
 #
 #   TODOS LOS VALORES SON "A ACORDAR CON EL EQUIPO DE MOVILIDAD" (ver
 #   docs/robot/pasos/01_lidar_en_el_robot.md, sección "Convivencia con la
@@ -79,11 +81,22 @@ for _ws in "$HOME/lidar_ws/unilidar_sdk2/unitree_lidar_ros2/install" "$HOME/lida
     [ -f "$_ws/setup.bash" ] && source "$_ws/setup.bash"
 done
 
+# 4. SDK de Unitree para el puente R06 (modo real). Se usa desde su código fuente:
+#    la instalación con "pip install ." no incluye unitree_sdk2py.r1 (le falta un
+#    __init__.py; ver docs/robot/pasos/06_puente_robot.md). Otra ubicación: UNITREE_SDK2PY=...
+for _sdk in "${UNITREE_SDK2PY:-}" "$HOME/lidar_ws/unitree_sdk2_python" "$HOME/unitree_sdk2_python"; do
+    if [ -n "$_sdk" ] && [ -d "$_sdk/unitree_sdk2py/r1" ]; then
+        case ":${PYTHONPATH:-}:" in *":$_sdk:"*) ;; *) export PYTHONPATH="$_sdk${PYTHONPATH:+:$PYTHONPATH}" ;; esac
+        break
+    fi
+done
+
 entorno_ros_robot_mostrar() {
     echo "ROS_DISTRO=$ROS_DISTRO  RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION  ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
     echo "ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY:-}  ROS_AUTOMATIC_DISCOVERY_RANGE=${ROS_AUTOMATIC_DISCOVERY_RANGE:-}"
     echo "CYCLONEDDS_URI=${CYCLONEDDS_URI:-}"
+    echo "SDK de Unitree: $(python3 -c 'import unitree_sdk2py, os; print(os.path.dirname(unitree_sdk2py.__file__))' 2>/dev/null || echo 'no encontrado')"
 }
 echo "entorno_ros_robot: $_DISTRO, modo $_MODO, dominio $ROS_DOMAIN_ID, $RMW_IMPLEMENTATION" \
      "$( [ "$_MODO" = red ] && echo "por $ROBOT_IFACE" )"
-unset _MODO _DISTRO _ws
+unset _MODO _DISTRO _ws _sdk
