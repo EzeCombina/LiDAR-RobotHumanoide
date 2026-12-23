@@ -733,3 +733,24 @@ robot (R01, R06).
   con 8 filas se superponía con el bloque de la UTN (se dejó en 6) y los bloques de código dentro de
   listas numeradas salían como texto corrido (se reescribieron como párrafos "Paso N."). Pendiente
   de revisión del usuario.
+
+## 2026-12-23 — Etapa del robot en Humble (información nueva de la Jetson)
+
+**Información nueva** (2026-12-04, del compañero que trabaja la movilidad del R1): la Jetson tiene
+**Ubuntu 22.04 + ROS 2 Humble** (no 20.04 como se supuso en R01; la imagen de fábrica documentada
+es JetPack 5.1.1 con 20.04, así que la unidad fue actualizada o reinstalada; JetPack/L4T A
+VERIFICAR). El compañero ya teleopera la parte superior con un visor XR, en Humble sobre la
+Jetson; se comparten el RJ45 del panel, la red `192.168.123.x`, la configuración de ROS 2 y los
+recursos de la Jetson.
+
+**Decisión del usuario:** todo lo que corra en el robot (o hable en vivo con él) va en **Humble**;
+la PC sigue con **Jazzy** para la etapa 1 y la simulación con Gazebo Harmonic. Objetivo de la
+sesión: dejar probado en Humble (contenedor `osrf/ros:humble-desktop` en la PC) todo lo que va a
+correr en la Jetson.
+
+**Equipo:** sin sensor conectado (`eno1` sin enlace, sin `/dev/ttyACM0`) y sin robot. Docker no
+estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el usuario.
+
+- **Tarea 1 — Relevamiento de la Jetson:** script nuevo `scripts/sistema/relevar_jetson.sh` (sin
+  `sudo`, no modifica nada; al final llama a `relevar_sistema.sh`). Probado en la PC (6 s, informa
+  "no es una Jetson"). Es lo que va a correr el compañero en el robot. R01 4.1 actualizado.

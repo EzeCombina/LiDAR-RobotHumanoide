@@ -264,9 +264,25 @@ systemctl list-units --type=service | grep -i -E "unitree|tele|video|ai"
 sudo ufw status                          # firewall (si está activo, ver 4.4)
 ```
 
-También sirve el script del proyecto, que no modifica nada: copiar el repositorio (4.2) y correr
-`./scripts/sistema/relevar_sistema.sh`. Registrar todo en `docs/versiones.md` (sección nueva
-"Jetson del robot").
+Todo eso (y más) lo junta el script del proyecto `scripts/sistema/relevar_jetson.sh`, que **no
+modifica nada ni usa `sudo`**. Se puede copiar solo ese archivo a la Jetson y correrlo desde la
+terminal que se usa a diario (así se ven las variables de ROS 2 que estén cargadas):
+
+```bash
+# En la PC
+scp scripts/sistema/relevar_jetson.sh scripts/sistema/relevar_sistema.sh unitree@192.168.123.164:~/
+# En la Jetson
+./relevar_jetson.sh > relevamiento_jetson_$(date +%Y-%m-%d).txt 2>&1
+```
+
+Informa: Ubuntu (`lsb_release`), L4T (`/etc/nv_tegra_release`) y paquete `nvidia-jetpack`,
+modelo y modo de energía, distribuciones en `/opt/ros` y paquetes del proyecto instalados,
+`RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, `ROS_LOCALHOST_ONLY`, `CYCLONEDDS_URI` (en la terminal y en
+`~/.bashrc`), interfaces de red y rutas, `unitree_sdk2py` (`pip show` y si existe el `LocoClient`
+del R1), carpetas `unitree_ros2`/`unitree_sdk2`/`xr_teleoperate`, Docker, disco, RAM, discos (para
+el respaldo del NVMe), servicios y procesos de Unitree y, si ROS 2 está cargado, los nodos y
+tópicos visibles. Con `SIN_ROS2=1` saltea esa última parte. Registrar todo en `docs/versiones.md`
+(sección nueva "Jetson del robot").
 
 !!! importante "Respaldo antes de instalar"
     Antes de instalar cualquier cosa, guardar una copia de `~/`, `/etc/netplan`,
