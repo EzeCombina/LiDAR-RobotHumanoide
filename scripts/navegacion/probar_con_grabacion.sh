@@ -14,7 +14,7 @@
 #   resultados/<fecha>_<prueba>_<grabación>/): launch.log, evaluacion.txt e
 #   imágenes del costmap (en la prueba de obstáculos).
 #
-# Requisitos: paso R02 completo; source de /opt/ros/jazzy/setup.bash y de
+# Requisitos: paso R02 completo; source de /opt/ros/$ROS_DISTRO/setup.bash y de
 #   ~/lidar_ws/point_lio_ws/install/setup.bash.
 #
 # Cómo se usa:
@@ -46,7 +46,7 @@ if [ ! -f "$BAG/metadata.yaml" ]; then
     exit 1
 fi
 if ! command -v ros2 >/dev/null 2>&1; then
-    echo "ERROR: falta 'source /opt/ros/jazzy/setup.bash' (y el de Point-LIO)."
+    echo "ERROR: falta 'source /opt/ros/<distro>/setup.bash' (jazzy o humble) y el de Point-LIO."
     exit 1
 fi
 # Otra prueba o simulación abierta mezclaría los datos (dos Point-LIO, dos

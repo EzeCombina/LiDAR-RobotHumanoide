@@ -12,7 +12,7 @@
 #   4. Abre RViz con config/rviz/ver_mapa_2d.rviz (vista desde arriba).
 #   5. Al cerrar RViz, detiene todo.
 #
-# Requisitos: ros-jazzy-nav2-map-server y ros-jazzy-nav2-util (paso 00). Desde una
+# Requisitos: ros-<distro>-nav2-map-server y ros-<distro>-nav2-util (paso 00). Desde una
 #             terminal del escritorio de Ubuntu (no la de VS Code instalado como snap).
 #
 # Cómo se usa:
@@ -39,7 +39,10 @@ YAML="$(realpath "$YAML")"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 
 set +u
-source /opt/ros/jazzy/setup.bash
+# Distribución de ROS 2: la cargada en la terminal o, si no hay ninguna, la
+# instalada en /opt/ros (jazzy en la PC, humble en la Jetson del robot).
+DISTRO="${ROS_DISTRO:-$(ls /opt/ros 2>/dev/null | head -n1)}"
+source "/opt/ros/${DISTRO:?no hay ROS 2 instalado en /opt/ros}/setup.bash"
 set -u
 
 PIDS=()

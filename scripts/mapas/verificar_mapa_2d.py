@@ -14,7 +14,7 @@
 #             ver_mapa_2d.sh, o los comandos manuales del paso 07).
 #
 # Cómo se usa:
-#   source /opt/ros/jazzy/setup.bash
+#   source /opt/ros/$ROS_DISTRO/setup.bash   (jazzy en la PC, humble en el robot)
 #   ./scripts/mapas/verificar_mapa_2d.py
 # =============================================================================
 import sys

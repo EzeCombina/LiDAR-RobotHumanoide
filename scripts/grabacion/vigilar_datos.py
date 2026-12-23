@@ -16,7 +16,7 @@
 #   Lo usa scripts/grabacion/grabar_lidar.sh; también se puede usar solo.
 #
 # Cómo se usa:
-#   source /opt/ros/jazzy/setup.bash
+#   source /opt/ros/$ROS_DISTRO/setup.bash   (jazzy en la PC, humble en el robot)
 #   ./scripts/grabacion/vigilar_datos.py          (Ctrl+C para terminar)
 # =============================================================================
 import sys

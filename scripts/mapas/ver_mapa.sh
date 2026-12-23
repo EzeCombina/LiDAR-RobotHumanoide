@@ -14,7 +14,7 @@
 #   4. Abre RViz con config/rviz/ver_mapa.rviz.
 #   5. Al cerrar RViz, detiene las publicaciones.
 #
-# Requisitos: ROS 2 Jazzy con ros-jazzy-pcl-ros (paso 00). Correrlo desde una
+# Requisitos: ROS 2 (Jazzy o Humble) con ros-<distro>-pcl-ros (paso 00). Correrlo desde una
 #             terminal del escritorio de Ubuntu (RViz es una ventana gráfica; no
 #             desde la terminal integrada de VS Code instalado como snap).
 #
@@ -45,7 +45,10 @@ TRAY="${2:-$(dirname "$PCD")/trayectoria.csv}"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 
 set +u
-source /opt/ros/jazzy/setup.bash
+# Distribución de ROS 2: la cargada en la terminal o, si no hay ninguna, la
+# instalada en /opt/ros (jazzy en la PC, humble en la Jetson del robot).
+DISTRO="${ROS_DISTRO:-$(ls /opt/ros 2>/dev/null | head -n1)}"
+source "/opt/ros/${DISTRO:?no hay ROS 2 instalado en /opt/ros}/setup.bash"
 set -u
 
 PIDS=()

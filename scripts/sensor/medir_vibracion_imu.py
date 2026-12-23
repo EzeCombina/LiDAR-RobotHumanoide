@@ -20,7 +20,7 @@
 # Requisitos: driver del L2 corriendo; numpy (python3-numpy).
 #
 # Cómo se usa:
-#   source /opt/ros/jazzy/setup.bash
+#   source /opt/ros/$ROS_DISTRO/setup.bash   (jazzy en la PC, humble en el robot)
 #   ./scripts/sensor/medir_vibracion_imu.py                       # 15 s
 #   ./scripts/sensor/medir_vibracion_imu.py --segundos 30 --csv imu_2026-11-12.csv
 # =============================================================================

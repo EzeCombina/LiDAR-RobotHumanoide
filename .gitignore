@@ -12,6 +12,7 @@ bags/*
 
 # Builds de ROS 2 / colcon
 build/
+build_*/
 install/
 log/
 

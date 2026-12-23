@@ -15,7 +15,7 @@
 #   Lo usa scripts/mapas/ver_mapa.sh; también se puede usar solo, con RViz abierto.
 #
 # Cómo se usa:
-#   source /opt/ros/jazzy/setup.bash
+#   source /opt/ros/$ROS_DISTRO/setup.bash   (jazzy en la PC, humble en el robot)
 #   ./scripts/mapas/publicar_trayectoria.py mapas/<carpeta_del_mapa>/trayectoria.csv
 #   (Ctrl+C para terminar)
 # =============================================================================

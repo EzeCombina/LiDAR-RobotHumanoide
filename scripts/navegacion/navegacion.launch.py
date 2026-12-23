@@ -48,7 +48,7 @@
 #
 # Requisitos: paso R02 (Nav2, pointcloud_to_laserscan) y Point-LIO compilado en
 #   ~/lidar_ws/point_lio_ws (otra ubicación: variable POINT_LIO_WS). Hacer source de
-#   /opt/ros/jazzy/setup.bash y de ~/lidar_ws/point_lio_ws/install/setup.bash.
+#   /opt/ros/$ROS_DISTRO/setup.bash (jazzy o humble) y de ~/lidar_ws/point_lio_ws/install/setup.bash.
 # =============================================================================
 import math
 import os

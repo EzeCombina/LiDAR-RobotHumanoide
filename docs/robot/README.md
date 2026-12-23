@@ -24,6 +24,7 @@ Lo previo que habilita los dos: montar el sensor en el robot y conectarlo a su c
 | R04 | [04_obstaculos_en_vivo.md](pasos/04_obstaculos_en_vivo.md) — **objetivo 2**: costmap con la nube en vivo | Verificado con grabaciones (cualitativo) y en simulación |
 | R05 | [05_simulacion_gazebo.md](pasos/05_simulacion_gazebo.md) — **objetivos 1 y 2 juntos** en Gazebo | Verificado (4 de 4 corridas) |
 | R06 | [06_puente_robot.md](pasos/06_puente_robot.md) — velocidades de Nav2 hacia la marcha del R1 | Límites y watchdog verificados; envío al R1 **pendiente** |
+| R07 | [07_humble_en_la_pc.md](pasos/07_humble_en_la_pc.md) — **Humble** en la PC (contenedor) y compilación para aarch64: lo que va a correr en la Jetson | En curso (2026-12-23) |
 
 ## Qué falta para el robot real
 

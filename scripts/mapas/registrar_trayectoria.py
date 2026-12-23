@@ -16,7 +16,7 @@
 #   Lo usa scripts/mapas/procesar_grabacion.sh; también se puede usar solo.
 #
 # Cómo se usa:
-#   source /opt/ros/jazzy/setup.bash
+#   source /opt/ros/$ROS_DISTRO/setup.bash   (jazzy en la PC, humble en el robot)
 #   ./scripts/mapas/registrar_trayectoria.py <salida.csv>
 # =============================================================================
 import math

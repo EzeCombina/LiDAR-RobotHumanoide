@@ -23,7 +23,7 @@
 #   No necesita el sensor ni el driver. Solo lee el archivo.
 #
 # Cómo se usa:
-#   source /opt/ros/jazzy/setup.bash
+#   source /opt/ros/$ROS_DISTRO/setup.bash   (jazzy en la PC, humble en el robot)
 #   ./scripts/grabacion/revisar_grabacion.py bags/<carpeta>
 # =============================================================================
 import os

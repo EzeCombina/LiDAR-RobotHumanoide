@@ -112,3 +112,57 @@ anterior. Versiones de la PC del laboratorio (2026-11-20).
 > En la PC del laboratorio, Nav2 y Gazebo ya estaban instalados antes de esta etapa; solo se
 > instaló `ros-jazzy-pointcloud-to-laserscan` (2026-11-20). El meta-paquete `ros-jazzy-ros-gz`
 > (candidato 1.0.25) no está instalado: alcanzan `ros-gz-sim` y `ros-gz-bridge`.
+
+## Humble en la PC: contenedor que reproduce la Jetson (docs/robot/pasos/07_humble_en_la_pc.md)
+
+Agregado el 2026-12-23. La Jetson del R1 tiene Ubuntu 22.04 + ROS 2 Humble (informado por el equipo
+de movilidad, 2026-12-04; JetPack/L4T **A VERIFICAR** con `relevar_jetson.sh`). En la PC, Humble
+corre en un contenedor; Jazzy sigue siendo el sistema de la PC.
+
+### Herramientas en la PC
+
+| Paquete | Versión | Para qué |
+|---|---|---|
+| `docker.io` | 29.1.3-0ubuntu3~24.04.2 (instalado 2026-12-23) | Contenedores Humble (x86 y aarch64) |
+| `qemu-user-static` | 1:8.2.2+ds-0ubuntu1.20 (instalado 2026-12-23) | Emular aarch64 (compilación para la Jetson) |
+| `binfmt-support` | 2.2.2-7 (instalado 2026-12-23) | Registro de QEMU para ejecutar binarios aarch64 |
+
+### Imágenes de Docker
+
+| Imagen | Digest | Uso |
+|---|---|---|
+| `osrf/ros:humble-desktop` (amd64) | `sha256:262bea8c4fc5b9aa5a1d44c4fabd880073b5c724ca07fd87f3aa1a4406e978b3` (descargada 2026-12-23) | Base de `lidar-humble:x86` |
+| `ros:humble-ros-base` (arm64) | `sha256:c9216ad36f6d7c69994cb192df28f6d325766dc2e0851f0c2809f438d7e5c221` (descargada 2026-12-23) | Base de `lidar-humble:arm64` |
+
+Receta: `config/docker/humble/Dockerfile`. Imágenes propias: `lidar-humble:x86` y
+`lidar-humble:arm64` (no se publican; se construyen con `scripts/sistema/contenedor_humble.sh`).
+
+### Paquetes de Humble en la imagen x86 (2026-12-23)
+
+| Paquete | Versión |
+|---|---|
+| Ubuntu | 22.04 (jammy) |
+| Python | 3.10.12 |
+| gcc / cmake | 11.2.0 / 3.22.1 |
+| `ros-humble-desktop` | 0.10.0-1jammy.20261123.221435 |
+| `ros-humble-rclcpp` | 16.0.23-1jammy.20261110.085103 |
+| `ros-humble-pcl-ros` | 2.4.5-2jammy.20261110.105658 |
+| `libpcl-dev` | 1.12.1+dfsg-3build1 |
+| `ros-humble-rosbag2` / `-storage-mcap` | 0.15.17-1jammy.20261110.133901 / 0.15.17-1jammy.20261110.121520 |
+| `ros-humble-navigation2` | 1.1.20-1jammy.20261123.222744 |
+| `ros-humble-pointcloud-to-laserscan` | 2.0.1-3jammy.20261110.105208 |
+| `ros-humble-rmw-cyclonedds-cpp` | 1.3.6-1jammy.20261105.210505 |
+| NumPy / SciPy / PyYAML / Pillow | 1.21.5 / 1.8.0 / 5.4.1 / 9.0.1 |
+
+### Espacios de trabajo de Humble en la PC
+
+Mismos commits que `~/lidar_ws` (tabla "Repositorios de terceros"), clonados el 2026-12-23 en
+carpetas aparte para no pisar las compilaciones de Jazzy:
+
+| Carpeta en la PC | Se ve en el contenedor como | Contenido |
+|---|---|---|
+| `~/lidar_ws_humble` | `~/lidar_ws` (x86) | `unilidar_sdk2` @ `0e3c51f`, `point_lio_ws/src/point_lio_ros2` @ `a8e2d0d` |
+| `~/lidar_ws_arm64` | `~/lidar_ws` (aarch64) | Copia de los mismos fuentes, para la compilación emulada |
+
+> El driver ROS 2 del L2 y las herramientas de `scripts/sensor/` compilan sin cambios en Humble x86
+> (2026-12-23).

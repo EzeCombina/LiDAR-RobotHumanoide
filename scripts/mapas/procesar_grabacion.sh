@@ -63,7 +63,10 @@ if [ ! -f "$POINT_LIO_WS/install/setup.bash" ]; then
     exit 1
 fi
 set +u   # los setup.bash de ROS usan variables sin definir
-source /opt/ros/jazzy/setup.bash
+# Distribución de ROS 2: la cargada en la terminal o, si no hay ninguna, la
+# instalada en /opt/ros (jazzy en la PC, humble en la Jetson del robot).
+DISTRO="${ROS_DISTRO:-$(ls /opt/ros 2>/dev/null | head -n1)}"
+source "/opt/ros/${DISTRO:?no hay ROS 2 instalado en /opt/ros}/setup.bash"
 source "$POINT_LIO_WS/install/setup.bash"
 set -u
 

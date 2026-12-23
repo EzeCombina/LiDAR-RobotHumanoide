@@ -16,7 +16,8 @@
 #   Volumen medido: ~117 MB por minuto (unos 1,2 GB cada 10 minutos).
 #
 # Requisitos: driver del L2 corriendo (ver docs/pasos/03_driver_ros2.md) y
-#             "source /opt/ros/jazzy/setup.bash" en la terminal.
+#             "source /opt/ros/$ROS_DISTRO/setup.bash" en la terminal (jazzy en la
+#             PC, humble en la Jetson del robot).
 #
 # Cómo se usa:
 #   ./scripts/grabacion/grabar_lidar.sh <nombre> [segundos] ["descripción"]
@@ -54,7 +55,23 @@ DESTINO="$BAGS_DIR/$(date +%Y-%m-%d_%H%M)_${NOMBRE}"
 
 # --- Controles previos -------------------------------------------------------
 if ! command -v ros2 >/dev/null 2>&1; then
-    echo "ERROR: no se encuentra 'ros2'. Correr: source /opt/ros/jazzy/setup.bash"
+    echo "ERROR: no se encuentra 'ros2'. Correr: source /opt/ros/<distro>/setup.bash (jazzy o humble)"
+    exit 1
+fi
+
+# Diferencias entre distribuciones (se detectan con la ayuda de "ros2 bag record"):
+#   - Jazzy recibe los tópicos con --topics; Humble no tiene esa opción y los
+#     recibe sueltos, al final.
+#   - El formato MCAP viene con ros-jazzy-desktop; en Humble es un paquete aparte
+#     (ros-humble-rosbag2-storage-mcap).
+AYUDA_RECORD="$(ros2 bag record --help 2>/dev/null || true)"
+if grep -q -- '--topics' <<< "$AYUDA_RECORD"; then
+    OPC_TOPICOS=(--topics "${TOPICOS[@]}")
+else
+    OPC_TOPICOS=("${TOPICOS[@]}")
+fi
+if ! grep -q 'mcap' <<< "$AYUDA_RECORD"; then
+    echo "ERROR: falta el formato MCAP de rosbag2. Instalar: sudo apt install ros-${ROS_DISTRO:-<distro>}-rosbag2-storage-mcap"
     exit 1
 fi
 
@@ -106,9 +123,9 @@ if [ -n "$SEGUNDOS" ]; then
     # archivo se cierre bien. --foreground mantiene la grabación en primer plano,
     # así un Ctrl+C del usuario también la corta antes de tiempo.
     timeout --foreground -s INT "$SEGUNDOS" \
-        ros2 bag record -s mcap -o "$DESTINO" --topics "${TOPICOS[@]}" < /dev/null || true
+        ros2 bag record -s mcap -o "$DESTINO" "${OPC_TOPICOS[@]}" < /dev/null || true
 else
-    ros2 bag record -s mcap -o "$DESTINO" --topics "${TOPICOS[@]}" < /dev/null || true
+    ros2 bag record -s mcap -o "$DESTINO" "${OPC_TOPICOS[@]}" < /dev/null || true
 fi
 kill -TERM "$PID_VIGILANTE" 2>/dev/null || true   # SIGTERM: en segundo plano, SIGINT puede estar ignorada
 wait "$PID_VIGILANTE" 2>/dev/null || true

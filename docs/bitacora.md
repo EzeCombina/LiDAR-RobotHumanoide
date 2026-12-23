@@ -754,3 +754,39 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
 - **Tarea 1 — Relevamiento de la Jetson:** script nuevo `scripts/sistema/relevar_jetson.sh` (sin
   `sudo`, no modifica nada; al final llama a `relevar_sistema.sh`). Probado en la PC (6 s, informa
   "no es una Jetson"). Es lo que va a correr el compañero en el robot. R01 4.1 actualizado.
+- **Instalación (usuario):** `docker.io` 29.1.3, `qemu-user-static` 8.2.2 y `binfmt-support`;
+  usuario agregado al grupo `docker`. La sesión del asistente seguía sin el grupo
+  (`permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`):
+  se usó `sg docker -c "..."` hasta reiniciar la sesión.
+- **Contenedor Humble:** `config/docker/humble/Dockerfile` (base `osrf/ros:humble-desktop`, paquetes
+  de Humble del robot, usuario `unitree` con uid 1000) y `scripts/sistema/contenedor_humble.sh`.
+  Espacios de trabajo aparte, `~/lidar_ws_humble` y `~/lidar_ws_arm64`, clonados en los mismos
+  commits: si el contenedor compilara en `~/lidar_ws` pisaría los `build/`/`install/` de Jazzy.
+  Imagen x86: 3 min.
+- **Tarea 2 — Driver y grabación en Humble:** el driver y las herramientas de `scripts/sensor/`
+  compilan **sin cambios** (17 s; herramientas en `build_humble/`). Prueba en vivo con el sensor:
+  **pendiente** (no había sensor). Scripts independientes de la distribución: los `source
+  /opt/ros/jazzy/setup.bash` de `procesar_grabacion.sh`, `ver_mapa.sh` y `ver_mapa_2d.sh` toman
+  `$ROS_DISTRO` (o la distribución de `/opt/ros`). `grabar_lidar.sh`: Humble **no tiene `--topics`**
+  en `ros2 bag record`; el script lo detecta con `--help` y avisa si falta MCAP. `--once` y
+  `--field` de `ros2 topic echo` existen en Humble. Probado en Humble (236 nubes, 4944 IMU en 20 s) y
+  de nuevo en Jazzy (sin cambios), y `procesar_grabacion.sh` en Jazzy (mapa
+  `2026-12-23_0932_habitacion_jazzy_ref`).
+- **Grabaciones entre distribuciones:** Humble **no** abre las de Jazzy
+  (`Exception on parsing info file: yaml-cpp: error at line 15, column 11: bad conversion`;
+  al reproducir el `.mcap` suelto: `yaml-cpp: error at line 1, column 12: bad conversion`): Jazzy
+  escribe el `metadata.yaml` versión 9 con el QoS como lista con nombres, y Humble entiende la
+  versión 5 con el QoS como texto con números. Herramienta nueva
+  `scripts/grabacion/grabacion_para_humble.py` (enlaces duros, no ocupa espacio): con la copia,
+  Humble la reproduce (12,0 Hz / 250 Hz) y `revisar_grabacion.py` da lo mismo. Jazzy **sí** abre y
+  reproduce las de Humble sin cambios (el caso del robot: grabar en la Jetson, procesar en la PC).
+- Problemas del contenedor resueltos: (1) el `ros2` de Humble usaba el daemon de Jazzy de la PC
+  (`xmlrpc.client.ResponseError: ResponseError("unknown tag 'rclpy.type_hash.TypeHash'")`), porque
+  con `--net=host` comparten el puerto local; `contenedor_humble.sh` hace `ros2 daemon stop` con
+  Jazzy antes de abrir. (2) Contenedor en UTC: carpetas con 3 h de diferencia y falso aviso de
+  `revisar_grabacion.py` ("no llegaron datos durante los últimos 10800 s"); se monta
+  `/etc/localtime`. (3) Un `pkill -f "[r]os2 bag play"` del asistente volvió a cortar su propia
+  línea de comandos (la contenía literalmente); se cerró la reproducción por PID.
+- **Python 3.10:** todos los `.py` del repositorio compilan con el Python 3.10.12 de Humble y no
+  usan funciones de 3.11+.
+- Documento nuevo: `docs/robot/pasos/07_humble_en_la_pc.md` (R07).
