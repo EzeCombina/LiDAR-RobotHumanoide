@@ -5,6 +5,9 @@
 Dejar instalado, en una PC con Ubuntu 24.04 + ROS 2 Jazzy, todo lo que usan los pasos R03 a R06:
 Nav2 (navegación), `pointcloud_to_laserscan`, Gazebo Harmonic (simulación) y su puente con ROS 2.
 
+En el **robot** (Jetson con Ubuntu 22.04 + **ROS 2 Humble**) se instala la lista de la sección 5:
+lo mismo en su versión de Humble, **sin Gazebo**. En la PC, Humble se prueba en un contenedor (R07).
+
 ## Requisitos
 
 - La primera etapa completa: pasos 00 a 07 (`docs/pasos/`). En particular, Point-LIO compilado en
@@ -82,13 +85,50 @@ ejecutan con `ros2 launch <archivo>`.
 
 ## 4. Entorno de cada terminal
 
-Cada terminal que lance algo de esta etapa necesita:
+Cada terminal que lance algo de esta etapa necesita (en la PC, `$ROS_DISTRO` es `jazzy`; en la
+Jetson o en el contenedor de R07, `humble`):
 
 ```bash
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/$ROS_DISTRO/setup.bash     # o /opt/ros/jazzy/... y /opt/ros/humble/... escrito a mano
 source ~/lidar_ws/point_lio_ws/install/setup.bash      # Point-LIO (no hace falta en la simulación)
 cd ~/Documentos/LiDAR-RobotHumanoide
 ```
+
+En la Jetson, en lugar de esas líneas, `source ~/LiDAR-RobotHumanoide/config/robot/entorno_ros_robot.sh`
+(carga Humble, el driver y Point-LIO, y fija el entorno compartido con el equipo de movilidad: R01,
+4.7).
+
+## 5. Paquetes de Humble para la Jetson (sin Gazebo)
+
+Lista para la Jetson del R1 (Ubuntu 22.04 + Humble). Es la misma que tiene la imagen de prueba
+`config/docker/humble/Dockerfile` (R07), con la que se probó todo. **En la Jetson: pedir permiso,
+coordinar con el equipo de movilidad, instalar solo lo que falte (`relevar_jetson.sh` lo muestra) y
+no hacer `apt upgrade`.**
+
+```bash
+# Driver, grabación y Point-LIO (fase 1: grabar)
+sudo apt install -y ros-humble-pcl-ros ros-humble-pcl-conversions libpcl-dev libeigen3-dev \
+    ros-humble-rosbag2 ros-humble-rosbag2-storage-mcap ros-humble-rmw-cyclonedds-cpp \
+    libssl-dev python3-colcon-common-extensions python3-numpy python3-yaml tmux
+# Navegación (fase 2: objetivos 1 y 2)
+sudo apt install -y ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-pointcloud-to-laserscan \
+    python3-scipy
+```
+
+| Paquete | Para qué | En Jazzy (PC) |
+|---|---|---|
+| `ros-humble-pcl-ros`, `ros-humble-pcl-conversions`, `libpcl-dev`, `libeigen3-dev` | Driver del L2 y Point-LIO | Igual (paso 00) |
+| `ros-humble-rosbag2`, `ros-humble-rosbag2-storage-mcap` | Grabación en formato MCAP (`grabar_lidar.sh`) | MCAP viene con `ros-jazzy-desktop` |
+| `ros-humble-rmw-cyclonedds-cpp` | DDS del proyecto en el robot (R01, 4.7) | No se usa en la PC |
+| `libssl-dev` | Compilar Point-LIO (sin él: `Could NOT find OpenSSL`, R07, 8) | Ya instalado |
+| `ros-humble-navigation2`, `ros-humble-nav2-bringup` | Nav2: AMCL, costmaps, NavFn, MPPI, `collision_monitor`, comportamientos; el `nav2_params.yaml` de referencia de `nav2_lidar_humble.yaml` | Igual, versión 1.3 |
+| `ros-humble-pointcloud-to-laserscan` | Barrido 2D nivelado para AMCL | Igual |
+| `python3-scipy`, `python3-numpy`, `python3-yaml` | Scripts del proyecto | Igual |
+| — (no se instala) | Gazebo y `ros_gz`: la simulación queda en la PC con Jazzy (R05) | `ros-jazzy-ros-gz-*` |
+| `unitree_sdk2_python` (pip, A VERIFICAR) | Puente R06 con el robot real | No se usa en la PC (`--simular`) |
+
+Versiones de referencia (las de la imagen de prueba, 2026-12-23): `docs/versiones.md`, sección
+"Humble en la PC". Las de la Jetson se registran al relevarla.
 
 ## Verificación final
 

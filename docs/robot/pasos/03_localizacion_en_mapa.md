@@ -23,6 +23,13 @@ hacer el mapa.
     mapa). Con el tiempo, las partículas se juntan en la posición real. Publica esa posición en
     `/amcl_pose` y la corrección `map -> odom`.
 
+!!! nota "En Humble (Jetson o contenedor de R07)"
+    Los mismos comandos funcionan en Humble: el launch usa `config/navegacion/nav2_lidar_humble.yaml`
+    por `$ROS_DISTRO`. Las grabaciones de la PC (Jazzy) hay que pasarlas antes por
+    `scripts/grabacion/grabacion_para_humble.py` y usar la copia `..._humble` (R07, 5.2). En el
+    robot conviene CycloneDDS (`config/robot/entorno_ros_robot.sh`). Resultados en Humble del
+    2026-12-23: R07, 7.2.
+
 ## 1. Cómo funciona
 
 1. **Point-LIO** calcula el movimiento del sensor (odometría) con la nube y la IMU.
@@ -35,7 +42,7 @@ hacer el mapa.
 ## 2. Prueba automática con una grabación
 
 ```bash
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/$ROS_DISTRO/setup.bash        # jazzy en la PC; humble en la Jetson o en el contenedor (R07)
 source ~/lidar_ws/point_lio_ws/install/setup.bash
 cd ~/Documentos/LiDAR-RobotHumanoide
 ./scripts/navegacion/probar_con_grabacion.sh localizacion \

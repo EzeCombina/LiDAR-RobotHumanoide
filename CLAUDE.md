@@ -43,7 +43,19 @@ lenguaje profesional.
     genera después, en una PC.
   - **Fase 2 — Navegación autónoma:** el robot usa ese mapa para localizarse y moverse solo
     (Nav2). Es un objetivo de largo plazo: **no se implementa ahora**, solo se deja preparado.
-- **Distribución de ROS 2 del proyecto:** **Jazzy** (Ubuntu 24.04). Fue una decisión del usuario.
+- **Distribución de ROS 2 del proyecto (decisión del usuario, actualizada el 2026-12-23):** **Jazzy**
+  (Ubuntu 24.04) **en la PC**, para la etapa 1 (sensor, grabación, mapas, PDF v0.1.2) y la simulación
+  con Gazebo Harmonic: no romper ese flujo. **Humble en el robot**: la Jetson tiene **Ubuntu 22.04 +
+  ROS 2 Humble** (informado el 2026-12-04 por el compañero que trabaja la movilidad del R1; JetPack/L4T
+  A VERIFICAR) y todo lo que corre en el robot, o habla en vivo con él, va en Humble nativo (en la PC,
+  con el contenedor `scripts/sistema/contenedor_humble.sh`, R07). Jazzy y Humble no se comunican en
+  vivo de forma confiable; las grabaciones sí pasan (Humble→Jazzy directo; Jazzy→Humble con
+  `scripts/grabacion/grabacion_para_humble.py`). Los scripts detectan la distribución con `$ROS_DISTRO`.
+- **Robot compartido con el equipo de movilidad** (teleoperación de la parte superior con un visor
+  XR, en Humble sobre la Jetson): se comparten el único RJ45 del panel (switch obligatorio), la red
+  `192.168.123.x`, la configuración de ROS 2 (`config/robot/entorno_ros_robot.sh`: CycloneDDS,
+  dominio 1, valores A ACORDAR) y los recursos de la Jetson. Navegación (marcha de alto nivel) y
+  teleoperación en modo debug no pueden correr a la vez (R01, sección 5).
 
 ### Objetivo a corto plazo (lo que hay que lograr ahora)
 
@@ -123,6 +135,7 @@ Regional San Francisco**, con el logo de la UTN (portada) y la mención en el pi
 | LiDAR | Unitree L2 con su caja: fuente, módulo adaptador USB-C, cable de datos, almohadilla |
 | PC con Windows | Disponible. El software **Unilidar 2** (solo Windows 64 bits) **ya no se puede descargar** de la página de Unitree (2026-11-12): todo se hace con el SDK en Ubuntu |
 | Raspberry Pi 5 (8 GB) | Disponibilidad no asegurada. Opción para un kit de mapeo portátil |
+| Docker + QEMU en la PC | `docker.io` 29.1.3 y `qemu-user-static` instalados el 2026-12-23 (usuario en el grupo `docker`). Imágenes `lidar-humble:x86` y `lidar-humble:arm64` |
 | Robot Unitree R1 EDU | **No disponible todavía** |
 
 ---
@@ -222,7 +235,15 @@ Fuentes: manual oficial del L2 (v1.1), manual de Unilidar 2 (v1.0), código de l
   (`generar_pdf.py --fuente docs/pdf/fuente_robot`). Estado: localización (AMCL sobre el mapa 2D,
   odometría Point-LIO) verificada con grabaciones de la habitación (falla en la oficina);
   obstáculos y navegación completa verificados en Gazebo (4/4); Jetson y puente al R1 sin validar.
-  Lanzamiento: `scripts/navegacion/navegacion.launch.py`. **Al cerrar procesos por `pkill -f`,
+  Lanzamiento: `scripts/navegacion/navegacion.launch.py` (usa `config/navegacion/nav2_lidar.yaml` en
+  Jazzy y `nav2_lidar_humble.yaml` en Humble).
+  **Humble (2026-12-23, paso R07 `docs/robot/pasos/07_humble_en_la_pc.md`):** driver, herramientas
+  del sensor, grabación, Point-LIO (mapa idéntico al de Jazzy) y navegación (R03, R04, R06; pila
+  completa de Nav2 activa) probados en el contenedor Humble x86 con grabaciones; compilación para
+  aarch64 con QEMU (R07, 8). Pendiente: prueba en vivo con el sensor en Humble, seguimiento de un
+  camino por MPPI en Humble, todo lo de la Jetson. Usar CycloneDDS en Humble (con Fast DDS Nav2 se
+  colgó al arrancar). Lista del día del robot: `docs/robot/checklist_dia_del_robot.md`.
+  **No regenerar el PDF del documento 2 hasta que el usuario lo pida.** **Al cerrar procesos por `pkill -f`,
   no incluir el nombre literal en la misma línea de comandos** (se mata a sí mismo y quedan
   lanzamientos duplicados que mezclan datos).
 - **Regla del usuario:** todo lo que Claude hace automáticamente queda documentado en
@@ -286,13 +307,18 @@ Cada etapa termina con su documento en `docs/pasos/`, la bitácora actualizada y
 
 ### Etapa 4 — Implementación en la Jetson del robot (documentar ahora, validar después)
 Marcar toda esta sección como **"pendiente de validar con el robot"**.
-- La Jetson probablemente use Ubuntu 20.04 + JetPack 5.x (**A VERIFICAR**): el driver ROS 2 del L2
-  está verificado justamente en 20.04 + Foxy, y el SDK trae la librería para aarch64.
-- **Conexión física:** RJ45 del panel del robot. Alimentación desde el XT30 de 24 V con un conversor
-  DC-DC a 12 V (≥ 2 A) y un cable al plug DC 3,5 × 1,35.
-- **Red:** reconfigurar el L2 con el SDK (`setLidarIpAddressConfig`) a una IP libre de `192.168.123.x` y destino
-  `192.168.123.164`. Evitar .161, .164 y los bloques .1–.30 y .120–.170. Antes, mapear la red con
-  `nmap -sn 192.168.123.0/24`.
+- La Jetson tiene **Ubuntu 22.04 + ROS 2 Humble** (no 20.04 como se supuso al principio; JetPack/L4T
+  **A VERIFICAR** con `scripts/sistema/relevar_jetson.sh`, que corre el compañero). Camino: **Humble
+  nativo** (R01, sección 4); Docker con Jazzy y Foxy quedaron descartados. El SDK trae la librería
+  para aarch64 (compilación verificada con QEMU).
+- **Conexión física:** RJ45 del panel del robot, a través de un switch (lo comparten el sensor, la PC
+  del LiDAR y la PC de teleoperación). Alimentación desde el XT30 de 24 V: fusible lento 1–2 A →
+  DC-DC reductor de entrada amplia a 12 V (≥ 2 A, con protecciones) → plug DC 3,5 × 1,35 con la
+  polaridad medida (R01, 3.1; datos de la batería del R1 ahí).
+- **Red:** reconfigurar el L2 con el SDK (`cambiar_ip_lidar`) a `192.168.123.62` y destino
+  `192.168.123.164`. PC del LiDAR `.51`, PC de teleoperación `.2` (A ACORDAR). Evitar .161, .164 y
+  los bloques .1–.30 y .120–.170. Interfaz de la Jetson: `eth10` (A VERIFICAR). Antes, mapear la red
+  con `nmap -sn 192.168.123.0/24`.
 - Alternativa sin tocar el robot: kit independiente (L2 + RPi 5 + batería) que solo graba, con el
   procesamiento en la PC.
 - Lista de cosas a verificar con el robot: sistema operativo, versión de ROS, IPs libres, nombre de

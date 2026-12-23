@@ -839,3 +839,17 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
   falla igual; `CMAKE_LIBRARY_PATH` no alcanzó). Con las tres rutas explícitas compila (7 min 49 s,
   3,1 GB, `MP_PROC_NUM=1`). Binarios `ARM aarch64`; emulados, Point-LIO arranca y el driver abre el
   puerto 6201. R07 sección 8.
+- **Tarea 7 — Documentación del robot:** R01 reescrito: sección 4 con **Humble nativo** como camino
+  principal (Docker con Jazzy y Foxy descartados, con el porqué: la Jetson ya tiene Humble y el
+  equipo de movilidad lo usa; una segunda distribución no se comunica de forma confiable y duplica
+  recursos en una máquina compartida), tabla de lo verificado y datos de la Jetson al día; 3.1
+  alimentación con los datos de la batería (6000 mAh, ~194–199 Wh, 9S, 32,4/33,12 V nominales, 37,8 V
+  cargada), XT30 de 24 V, cadena con fusible lento 1–2 A y DC-DC de entrada amplia, consumo
+  (~0,5–0,6 A desde 24 V, 3–4 min de autonomía) y qué verificar (prueba previa con fuente de 24 V);
+  3.2 red compartida (switch obligatorio, plan de IPs `.62` / `.51` / `.2` A ACORDAR); sección nueva
+  5 "Convivencia con la teleoperación" (marcha de alto nivel y modo debug no a la vez; dominios; la
+  Jetson solo graba en la fase 1; medir con `tegrastats` y `htop`); secciones 6–9 renumeradas y con
+  comandos de Humble. R02: sección 5 con los paquetes de Humble para la Jetson (sin Gazebo). R03,
+  R04, R06: `$ROS_DISTRO` y notas para Humble; R05: solo Jazzy. README y CLAUDE.md (decisión
+  Jazzy en la PC / Humble en el robot, estado, etapa 4 corregida). El PDF del documento 2 **no** se
+  regeneró (decisión del usuario).

@@ -57,10 +57,17 @@ un obstáculo y el `collision_monitor` lo frena (encontrado en la simulación, R
     velocidad al 40 % (`slowdown`) y la parada la decide la **huella proyectada**
     (`FootprintApproach`), que mira hacia dónde se mueve el robot.
 
+!!! nota "En Humble (Jetson o contenedor de R07)"
+    Los mismos comandos funcionan en Humble: el launch usa `config/navegacion/nav2_lidar_humble.yaml`
+    por `$ROS_DISTRO`. Las grabaciones de la PC (Jazzy) hay que pasarlas antes por
+    `scripts/grabacion/grabacion_para_humble.py` y usar la copia `..._humble` (R07, 5.2). En el
+    robot conviene CycloneDDS (`config/robot/entorno_ros_robot.sh`). Resultados en Humble del
+    2026-12-23: R07, 7.2.
+
 ## 2. Prueba con grabaciones: ver el costmap en vivo
 
 ```bash
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/$ROS_DISTRO/setup.bash        # jazzy en la PC; humble en la Jetson o en el contenedor (R07)
 source ~/lidar_ws/point_lio_ws/install/setup.bash
 cd ~/Documentos/LiDAR-RobotHumanoide
 ./scripts/navegacion/probar_con_grabacion.sh obstaculos bags/2026-11-12_1028_persona_caminando 0.05 50

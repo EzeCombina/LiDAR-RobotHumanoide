@@ -5,7 +5,9 @@
 Llevar las velocidades que calcula Nav2 (`/cmd_vel`) a la marcha de alto nivel del R1, con límites
 de velocidad y un **watchdog** que detiene el robot si dejan de llegar órdenes.
 
-**Estado (2026-11-20):** límites y watchdog **verificados** en modo simulado. El envío al R1 real
+**Estado (2026-11-20; 2026-12-23):** límites y watchdog **verificados** en modo simulado, en
+Jazzy y en **Humble** (misma salida; R07, 7.2), y recibiendo el `/cmd_vel` de Nav2 en Humble
+(R07, 7.3). El envío al R1 real
 está **sin probar**: los nombres del SDK de Unitree para el R1 son **A VERIFICAR**.
 
 ## Requisitos
@@ -29,7 +31,7 @@ está **sin probar**: los nombres del SDK de Unitree para el R1 son **A VERIFICA
 ## 2. Prueba sin el robot (modo simulado)
 
 ```bash
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/$ROS_DISTRO/setup.bash        # jazzy en la PC; humble en la Jetson o en el contenedor (R07)
 cd ~/Documentos/LiDAR-RobotHumanoide
 ./scripts/navegacion/puente_cmd_vel_r1.py --simular &
 ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist \
@@ -60,7 +62,8 @@ segundo, aunque envíe a 20 Hz.)
     robot por Wi-Fi sin el watchdog.
 
 ```bash
-# En la Jetson (o en la PC conectada por cable a la red del robot)
+# En la Jetson (o en la PC conectada por cable a la red del robot, con Humble)
+source ~/LiDAR-RobotHumanoide/config/robot/entorno_ros_robot.sh     # Humble, CycloneDDS, dominio 1
 ./scripts/navegacion/puente_cmd_vel_r1.py --interfaz <interfaz con 192.168.123.x> --vx-max 0.15 --wz-max 0.3
 # Primera prueba: órdenes a mano, unos segundos
 ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"
@@ -71,7 +74,7 @@ Orden sugerido:
 1. Robot en el soporte, patas libres: órdenes a mano muy lentas; comprobar el sentido de cada eje y
    que el watchdog lo detiene al cortar `ros2 topic pub`.
 2. Robot en el piso, con el control remoto en la mano: órdenes a mano.
-3. Nav2 completo (R01, sección 6) con velocidades mínimas, en un lugar despejado y mapeado con el
+3. Nav2 completo (R01, sección 7) con velocidades mínimas, en un lugar despejado y mapeado con el
    robot.
 
 Puntos **A VERIFICAR** con el robot:
@@ -81,6 +84,10 @@ Puntos **A VERIFICAR** con el robot:
 - Si el SDK (usa su propio CycloneDDS, dominio 0) y ROS 2 pueden convivir en el mismo proceso. Si
   no, separar: un proceso ROS 2 que reenvía las órdenes por un canal simple a otro proceso con el SDK.
 - Las velocidades máximas reales de la marcha del R1 y su respuesta (retardo) a las órdenes.
+- Que el robot esté en el **modo normal de marcha**: si el equipo de movilidad lo pone en modo debug
+  (teleoperación de bajo nivel), la marcha de alto nivel se apaga y el puente no lo mueve (R01, 5.1).
+- `unitree_sdk2_python` en la Jetson: si ya lo instaló el equipo de movilidad (lo muestra
+  `relevar_jetson.sh`), usar esa instalación.
 
 ## Verificación final
 

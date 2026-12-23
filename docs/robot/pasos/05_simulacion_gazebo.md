@@ -12,6 +12,10 @@ En Gazebo se simula un robot del tamaño aproximado del R1 con un LiDAR de la ge
 dentro de un mundo hecho **a partir del mapa 2D**. Nav2 y toda la configuración son **los mismos**
 que con el sensor real; solo cambian la fuente de la nube y la odometría.
 
+!!! nota "Solo en Jazzy"
+    La simulación (Gazebo Harmonic) queda en la PC con Jazzy: no se porta a Humble ni se instala en
+    la Jetson (decisión del 2026-12-23). Lo que va al robot se probó en Humble con grabaciones (R07).
+
 ## Requisitos
 
 - Paso R02. La simulación no usa Point-LIO.
