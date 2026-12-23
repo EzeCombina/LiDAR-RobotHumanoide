@@ -790,3 +790,13 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
 - **Python 3.10:** todos los `.py` del repositorio compilan con el Python 3.10.12 de Humble y no
   usan funciones de 3.11+.
 - Documento nuevo: `docs/robot/pasos/07_humble_en_la_pc.md` (R07).
+- **Tarea 3 — Point-LIO en Humble:** compila sin cambios (56 s, 2,6 GB de memoria). Mapa de la
+  habitación en Humble: 1 102 546 puntos, **idéntico punto por punto** al mapa original de Jazzy
+  del 2026-11-12 (herramienta nueva `scripts/mapas/comparar_mapas.py`). Las primeras corridas de
+  Jazzy de hoy daban otro mapa, estable entre corridas (1 098 193 puntos, cierre 0,067–0,072 m,
+  trayectoria hasta 0,32 m distinta). Causa: `procesar_grabacion.sh` empezaba a reproducir antes de
+  que Point-LIO estuviera suscripto y se perdía la primera nube (no se actualizó ningún paquete de
+  ROS desde el 2026-11-12; sí `libc6` el 17/11 y el núcleo el 13/11). Corregido con
+  `ros2 bag play -d 2`: Jazzy volvió a 1 102 546 puntos, idéntico a Humble. El error de cierre
+  varía 1–2 cm con el mismo mapa (lo mide `registrar_trayectoria.py` con el reloj de la PC). Paso
+  05 actualizado (nota). Se dejaron en `mapas/` tres corridas de prueba (ver `docs/mapas.md`).

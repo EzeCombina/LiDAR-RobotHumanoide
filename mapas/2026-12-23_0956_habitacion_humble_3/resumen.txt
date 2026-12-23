@@ -1,0 +1,12 @@
+Mapa: 2026-12-23_0956_habitacion_humble_3/mapa.pcd
+Generado: 2026-12-23 09:57:43 en eze-laptop
+Grabación de origen: bags/2026-11-12_1442_habitacion_vertical_rapido_humble
+SLAM: Point-LIO (point_lio_ros2), config/unilidar_l2.yaml + mapping_unilidar_l2.launch.py
+Puntos: 1102546
+Tamaño: 34M
+Commit del proyecto: c1f31b9
+Trayectoria: 721 muestras, 72.6 s
+Largo del recorrido: 17.19 m
+Zona recorrida (x, y, z): 1.77 x 1.55 x 1.01 m
+Error de cierre (final vs. inicio): 0.109 m (horizontal 0.109 m, vertical +0.002 m)
+Trayectoria guardada en: 2026-12-23_0956_habitacion_humble_3/trayectoria.csv

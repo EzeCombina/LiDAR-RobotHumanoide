@@ -249,7 +249,85 @@ Humble usa Python 3.10 (Jazzy, 3.12). Todos los scripts de Python del repositori
 `config/`) se compilaron con el Python 3.10.12 del contenedor (`ast.parse`) sin errores, y no usan
 funciones de 3.11 o posteriores. NumPy 1.21.5, SciPy 1.8.0, PyYAML 5.4.1 y Pillow 9.0.1 en Humble
 (Jammy). Los que se ejecutaron en Humble en este paso: `revisar_grabacion.py`, `vigilar_datos.py`
-(dentro de `grabar_lidar.sh`) y `grabacion_para_humble.py`.
+(dentro de `grabar_lidar.sh`), `grabacion_para_humble.py` y `registrar_trayectoria.py` (dentro de
+`procesar_grabacion.sh`).
+
+## 6. Point-LIO en Humble
+
+### 6.1 Compilación
+
+Dentro del contenedor, con los mismos comandos del paso 05:
+
+```bash
+cd ~/lidar_ws/point_lio_ws
+rosdep check --from-paths src --ignore-src      # pide "rosdep update" la primera vez: no hace falta
+colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+```
+
+**Salida obtenida** (2026-12-23): `Finished <<< point_lio [55.8s]`, sin avisos (en Jazzy salen
+avisos de PCL). Memoria máxima de la compilación: 2,6 GB. **Compila sin cambios en Humble.**
+
+### 6.2 Mapa de la habitación: Humble contra Jazzy
+
+Se procesó la grabación de la habitación en los dos entornos con `procesar_grabacion.sh` (en
+Humble, la copia convertida de la sección 5.2) y se compararon los mapas punto a punto con la
+herramienta nueva `scripts/mapas/comparar_mapas.py` (distancia de cada punto de un mapa al más
+cercano del otro, y diferencia de las trayectorias):
+
+```bash
+# En el contenedor (Humble)
+./scripts/mapas/procesar_grabacion.sh bags/2026-11-12_1442_habitacion_vertical_rapido_humble habitacion_humble_3
+# En la PC (Jazzy)
+./scripts/mapas/procesar_grabacion.sh bags/2026-11-12_1442_habitacion_vertical_rapido habitacion_jazzy_3
+./scripts/mapas/comparar_mapas.py mapas/2026-12-23_0957_habitacion_jazzy_3 mapas/2026-12-23_0956_habitacion_humble_3
+```
+
+**Salida obtenida** (2026-12-23):
+
+```text
+A: mapas/2026-12-23_0957_habitacion_jazzy_3
+   1102546 puntos, extensión 9.26 x 10.03 x 3.28 m
+B: mapas/2026-12-23_0956_habitacion_humble_3
+   1102546 puntos, extensión 9.26 x 10.03 x 3.28 m
+Diferencia de cantidad de puntos: +0 (0.00 %)
+
+Distancia de A al punto más cercano de B: mediana 0.000 m | p95 0.000 m | p99 0.000 m | a menos de 5 cm: 100.0 %
+Distancia de B al punto más cercano de A: mediana 0.000 m | p95 0.000 m | p99 0.000 m | a menos de 5 cm: 100.0 %
+
+Trayectorias (emparejadas por tiempo desde el inicio, 72.6 s):
+   diferencia de posición: mediana 0.004 m | máxima 0.022 m
+   A: 721 muestras, largo 17.15 m, error de cierre 0.119 m
+   B: 721 muestras, largo 17.19 m, error de cierre 0.109 m
+
+Resultado: los mapas coinciden (mediana < 2 cm y p95 < 10 cm)
+```
+
+| Corrida | Puntos | Cierre | Comparado con el mapa original de Jazzy (2026-11-12) |
+|---|---|---|---|
+| Original, Jazzy, 2026-11-12 (`2026-11-12_1445_...`, el del PDF v0.1.2) | 1 102 546 | 0,105 m | — |
+| Humble, 3 corridas | 1 102 546 | 0,109–0,119 m | **Idéntico** (distancia 0,000 m) |
+| Jazzy con la espera de 2 s | 1 102 546 | 0,105–0,119 m | **Idéntico** |
+| Jazzy sin la espera (3 corridas) | 1 098 193 | 0,067–0,072 m | Mediana 1,9 cm, p95 8–10 cm; trayectoria hasta 0,32 m distinta |
+
+**Conclusión: Point-LIO en Humble da exactamente el mismo mapa que en Jazzy.** El error de cierre
+varía 1–2 cm con el mismo mapa porque `registrar_trayectoria.py` toma las muestras con el reloj de
+la PC.
+
+!!! importante "Defecto encontrado en `procesar_grabacion.sh` (corregido)"
+    Las primeras corridas de Jazzy de hoy daban otro mapa (1 098 193 puntos): la reproducción
+    empezaba antes de que Point-LIO estuviera suscripto y **se perdía la primera nube** (unos
+    5 000 puntos). Con `ros2 bag play -d 2` (2 s de espera) Jazzy volvió a dar el mapa original.
+    No se identificó qué cambió en la PC desde el 2026-11-12 (no se actualizó ningún paquete de
+    ROS; sí `libc6` y el núcleo), pero con la espera el resultado ya no depende de eso. El PDF de la
+    primera etapa (v0.1.2) no cambia: sus cifras son las del mapa original, que es el que se
+    reproduce ahora.
+
+### 6.3 En la Jetson
+
+Point-LIO se compila igual en la Jetson (aarch64, sección 7), pero **en la fase 1 no se corre a
+bordo**: la Jetson solo graba y el mapa se hace en la PC (Jazzy), para no quitarle recursos a la
+teleoperación del equipo de movilidad (R01, "Convivencia con la teleoperación"). Para la
+navegación (R03–R06) sí corre en la Jetson, como odometría.
 
 ## Problemas frecuentes
 

@@ -126,7 +126,11 @@ PID_TRAY=$!
 
 # --- Reproducción --------------------------------------------------------------
 # "< /dev/null": ros2 bag play no intenta leer el teclado (ver grabar_lidar.sh).
-ros2 bag play "$BAG" < /dev/null > /dev/null 2>&1
+# "-d 2": espera 2 s antes de publicar, para que Point-LIO ya esté suscripto.
+# Sin la espera, la primera nube se podía perder (la reproducción empieza antes
+# de que el DDS enlace al suscriptor) y el mapa cambiaba de una PC a otra
+# (comprobado el 2026-12-23: Jazzy perdía la primera nube y Humble no).
+ros2 bag play -d 2 "$BAG" < /dev/null > /dev/null 2>&1
 sleep 3   # deja que Point-LIO procese los últimos mensajes
 kill -INT "$PID_TRAY" 2>/dev/null || true
 wait "$PID_TRAY" 2>/dev/null || true

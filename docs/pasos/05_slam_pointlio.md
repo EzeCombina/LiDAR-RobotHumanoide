@@ -153,6 +153,16 @@ Error de cierre (final vs. inicio): 1.059 m (horizontal 1.058 m, vertical -0.055
 - **Largo del recorrido:** solo orientativo. Incluye el pequeño temblor de la estimación: con el
   sensor quieto, `sala_quieta` da 7,9 m en 90 s.
 
+!!! nota "La misma grabación da el mismo mapa (desde el 2026-12-23)"
+    El script espera 2 s después de lanzar Point-LIO antes de reproducir (`ros2 bag play -d 2`).
+    Sin esa espera, a veces la reproducción empezaba antes de que Point-LIO estuviera suscripto y
+    **se perdía la primera nube**: el mapa de la habitación daba 1 098 193 puntos en lugar de
+    1 102 546 y una trayectoria hasta 0,3 m distinta (comprobado en la PC del laboratorio). Con la
+    espera, varias corridas (en Jazzy y en Humble) dan el **mismo mapa punto por punto**
+    (`scripts/mapas/comparar_mapas.py`). El error de cierre puede variar 1–2 cm entre corridas
+    con el mismo mapa: `registrar_trayectoria.py` toma muestras con el reloj de la PC. A mano
+    (sección siguiente) no pasa, porque la reproducción se lanza cuando Point-LIO ya está listo.
+
 ### Hacerlo a mano (lo mismo que hace el script, paso por paso)
 
 Con el driver detenido, abrir **tres terminales** y cargar en todas el entorno:

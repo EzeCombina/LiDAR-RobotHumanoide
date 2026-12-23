@@ -1,0 +1,12 @@
+Mapa: 2026-12-23_0950_habitacion_jazzy_1/mapa.pcd
+Generado: 2026-12-23 09:51:27 en eze-laptop
+Grabación de origen: bags/2026-11-12_1442_habitacion_vertical_rapido
+SLAM: Point-LIO (point_lio_ros2), config/unilidar_l2.yaml + mapping_unilidar_l2.launch.py
+Puntos: 1098193
+Tamaño: 34M
+Commit del proyecto: c1f31b9
+Trayectoria: 717 muestras, 72.2 s
+Largo del recorrido: 16.91 m
+Zona recorrida (x, y, z): 1.76 x 1.57 x 1.04 m
+Error de cierre (final vs. inicio): 0.068 m (horizontal 0.066 m, vertical -0.018 m)
+Trayectoria guardada en: 2026-12-23_0950_habitacion_jazzy_1/trayectoria.csv
