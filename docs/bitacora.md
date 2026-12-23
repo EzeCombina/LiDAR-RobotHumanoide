@@ -853,3 +853,14 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
   R04, R06: `$ROS_DISTRO` y notas para Humble; R05: solo Jazzy. README y CLAUDE.md (decisión
   Jazzy en la PC / Humble en el robot, estado, etapa 4 corregida). El PDF del documento 2 **no** se
   regeneró (decisión del usuario).
+- **Tarea 8 — Lista del día del robot:** `docs/robot/checklist_dia_del_robot.md`. Antes del día:
+  relevamiento por el equipo de movilidad, acuerdos, respaldo del NVMe coordinado con ellos (la
+  Jetson ya no tiene la imagen de fábrica), compras, prueba de la alimentación con fuente de 24 V,
+  red del sensor. El día: seguridad, respaldo, relevamiento, red, alimentación (XT30 y parada de
+  emergencia), datos del sensor, instalación, driver, recursos, grabación de prueba (procesada en la
+  PC con Jazzy) y puente (`--simular`, después el robot en su soporte).
+
+**Pendiente** (del robot o del equipo de movilidad): relevamiento de la Jetson; acuerdos de RMW,
+dominio, IPs e interfaz; respaldo del NVMe; todo lo de la lista del día del robot. Sin robot:
+prueba en vivo con el sensor en Humble (driver, `estado_lidar`, por Ethernet y por USB), ensayo de
+`cambiar_ip_lidar` con el sensor (R01, 2.3) y seguimiento de un camino por MPPI en Humble.
