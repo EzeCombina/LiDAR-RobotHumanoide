@@ -46,6 +46,8 @@
 #   ros2 launch scripts/navegacion/navegacion.launch.py modo:=localizacion \
 #       mapa:=mapas/<carpeta> inicio:=0.0,0.0,0.0 altura_inicial:=0.85
 #
+# Parámetros de Nav2: config/navegacion/nav2_lidar.yaml (Jazzy) o
+#   nav2_lidar_humble.yaml (Humble), según $ROS_DISTRO.
 # Requisitos: paso R02 (Nav2, pointcloud_to_laserscan) y Point-LIO compilado en
 #   ~/lidar_ws/point_lio_ws (otra ubicación: variable POINT_LIO_WS). Hacer source de
 #   /opt/ros/$ROS_DISTRO/setup.bash (jazzy o humble) y de ~/lidar_ws/point_lio_ws/install/setup.bash.
@@ -61,6 +63,12 @@ from launch_ros.actions import Node
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", ".."))
 CONFIG = os.path.join(REPO, "config", "navegacion")
+
+# Parámetros de Nav2 según la distribución: los nombres de plugins y de algunos
+# parámetros cambian entre Humble (Nav2 1.1, la Jetson del robot) y Jazzy (Nav2 1.3,
+# la PC). Ver los encabezados de los dos archivos.
+DISTRO = os.environ.get("ROS_DISTRO", "jazzy")
+ARCHIVO_NAV2 = "nav2_lidar_humble.yaml" if DISTRO == "humble" else "nav2_lidar.yaml"
 
 NODOS_NAVEGACION = ["controller_server", "planner_server", "behavior_server",
                     "velocity_smoother", "collision_monitor", "bt_navigator"]
@@ -142,13 +150,13 @@ def crear(context):
         raise RuntimeError("indicar altura_inicial:=<m> (altura del sensor sobre el piso al arrancar)")
 
     # --- Parámetros de Nav2 (copia con los valores de esta corrida) ----------
-    params = yaml.safe_load(open(os.path.join(CONFIG, "nav2_lidar.yaml")))
+    params = yaml.safe_load(open(os.path.join(CONFIG, ARCHIVO_NAV2)))
     poner_parametro(params, "use_sim_time", sim_time)
     cambiar_topico_nube(params, "/nube_obstaculos")   # la nube sin el cuerpo del robot
     params["amcl"]["ros__parameters"]["initial_pose"] = {"x": x0, "y": y0, "z": 0.0, "yaw": yaw0}
     if carpeta_mapa and modo != "obstaculos":
         params["map_server"]["ros__parameters"]["yaml_filename"] = os.path.join(carpeta_mapa, "mapa_2d.yaml")
-    archivo_params = os.path.join(tempfile.mkdtemp(prefix="nav2_lidar_"), "nav2_lidar.yaml")
+    archivo_params = os.path.join(tempfile.mkdtemp(prefix="nav2_lidar_"), ARCHIVO_NAV2)
     with open(archivo_params, "w") as f:
         yaml.safe_dump(params, f)
 
@@ -246,11 +254,25 @@ def crear(context):
 
     # --- Solo obstáculos, sin mapa (OBJETIVO 2) ------------------------------
     if modo == "obstaculos":
-        acciones += [
-            Node(package="nav2_costmap_2d", executable="nav2_costmap_2d", name="costmap",
-                 namespace="obstaculos", output="screen", parameters=[archivo_params]),
-            gestor("lifecycle_manager_costmap", ["obstaculos/costmap"]),
-        ]
+        if DISTRO == "humble":
+            # En Humble el ejecutable fuerza el nombre /costmap/costmap (no respeta el
+            # espacio de nombres): se renombran sus tópicos a /obstaculos/..., los mismos
+            # que en Jazzy (evaluar_obstaculos.py, obstaculos.rviz).
+            topicos = ["costmap", "costmap_updates", "costmap_raw", "costmap_raw_updates",
+                       "voxel_marked_cloud", "voxel_grid", "published_footprint", "footprint",
+                       "clearing_endpoints"]
+            acciones += [
+                Node(package="nav2_costmap_2d", executable="nav2_costmap_2d", output="screen",
+                     parameters=[archivo_params],
+                     remappings=[(f"/costmap/{t}", f"/obstaculos/{t}") for t in topicos]),
+                gestor("lifecycle_manager_costmap", ["costmap/costmap"]),
+            ]
+        else:
+            acciones += [
+                Node(package="nav2_costmap_2d", executable="nav2_costmap_2d", name="costmap",
+                     namespace="obstaculos", output="screen", parameters=[archivo_params]),
+                gestor("lifecycle_manager_costmap", ["obstaculos/costmap"]),
+            ]
 
     # --- RViz y grabación ----------------------------------------------------
     if a["rviz"] == "true":
@@ -262,7 +284,7 @@ def crear(context):
         acciones.append(TimerAction(period=float(a["espera_bag"]), actions=[ExecuteProcess(
             cmd=["ros2", "bag", "play", bag, "--clock", "-r", a["tasa"]], output="screen")]))
 
-    resumen = (f"[navegacion.launch] modo={modo} fuente={fuente} nube={nube} sim_time={sim_time} "
+    resumen = (f"[navegacion.launch] {DISTRO} modo={modo} fuente={fuente} nube={nube} sim_time={sim_time} "
                f"altura_inicial={altura:.3f} inicio=({x0:.3f}, {y0:.3f}, {math.degrees(yaw0):.1f}°) "
                f"parametros={archivo_params}")
     print(resumen)

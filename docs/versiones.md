@@ -151,6 +151,8 @@ Receta: `config/docker/humble/Dockerfile`. Imágenes propias: `lidar-humble:x86`
 | `ros-humble-rosbag2` / `-storage-mcap` | 0.15.17-1jammy.20261110.133901 / 0.15.17-1jammy.20261110.121520 |
 | `ros-humble-navigation2` | 1.1.20-1jammy.20261123.222744 |
 | `ros-humble-pointcloud-to-laserscan` | 2.0.1-3jammy.20261110.105208 |
+| `ros-humble-nav2-bringup` | 1.1.20-1jammy.20261123.224650 (de su `nav2_params.yaml` sale `config/navegacion/nav2_lidar_humble.yaml`) |
+| `ros-humble-nav2-mppi-controller` / `-collision-monitor` | 1.1.20-1jammy.20261110.121109 / 1.1.20-1jammy.20261110.115023 |
 | `ros-humble-rmw-cyclonedds-cpp` | 1.3.6-1jammy.20261105.210505 |
 | NumPy / SciPy / PyYAML / Pillow | 1.21.5 / 1.8.0 / 5.4.1 / 9.0.1 |
 

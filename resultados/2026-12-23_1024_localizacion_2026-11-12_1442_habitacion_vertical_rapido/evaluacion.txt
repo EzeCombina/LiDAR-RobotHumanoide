@@ -1,0 +1,22 @@
+Escuchando /amcl_pose ... (Ctrl+C para terminar)
+  t=   0.0 s  x=  0.400  y= -0.300  σxy=0.000 m
+  t=   9.9 s  x=  0.760  y= -0.562  σxy=0.104 m
+  t=  14.3 s  x=  0.393  y=  0.176  σxy=0.163 m
+  t=  18.0 s  x=  0.318  y= -0.101  σxy=0.246 m
+  t=  20.8 s  x=  0.219  y=  0.271  σxy=0.276 m
+  t=  24.4 s  x=  0.304  y= -0.252  σxy=0.343 m
+  t=  29.3 s  x= -0.076  y= -1.057  σxy=0.569 m
+  t=  35.0 s  x= -0.082  y= -1.387  σxy=0.384 m
+  t=  41.7 s  x=  0.227  y= -1.109  σxy=0.228 m
+  t=  53.4 s  x=  0.011  y= -1.100  σxy=0.228 m
+  t=  55.9 s  x= -0.165  y= -0.596  σxy=0.262 m
+  t=  61.0 s  x=  0.102  y= -0.190  σxy=0.273 m
+  t=  63.4 s  x= -0.125  y=  0.159  σxy=0.270 m
+(sin poses nuevas hace 60 s: fin)
+
+Resumen (124 poses de AMCL en 66.5 s)
+  incertidumbre final de AMCL: σx=0.235 m  σy=0.260 m  σángulo=12.3°
+  referencia: mapas/2026-11-12_1445_habitacion_vertical_rapido/trayectoria_limpia.csv (trayectoria de Point-LIO en el mapa limpio)
+  error de posición: medio 0.285 m, mediana 0.309 m, máximo 0.613 m, final 0.085 m
+  primera vez bajo 0.2 m: a los 34.6 s; después de eso, 100 % del tiempo bajo 0.2 m (máximo 0.140 m)
+  detalle guardado en /home/eze/Documentos/LiDAR-RobotHumanoide/resultados/2026-12-23_1024_localizacion_2026-11-12_1442_habitacion_vertical_rapido/error.csv

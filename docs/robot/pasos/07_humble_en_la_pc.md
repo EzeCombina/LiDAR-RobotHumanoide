@@ -11,7 +11,7 @@ que el día del robot solo falte la validación física:
   Jetson;
 - el driver del L2, las herramientas del sensor, la grabación, Point-LIO y la navegación,
   compilados y probados con grabaciones reales dentro de ese contenedor;
-- la **compilación para aarch64** (la arquitectura de la Jetson), emulada con QEMU (sección 7).
+- la **compilación para aarch64** (la arquitectura de la Jetson), emulada con QEMU (sección 8).
 
 La PC sigue con Jazzy para la primera etapa (sensor, grabación, mapas) y para la simulación con
 Gazebo Harmonic (R05): **nada de eso cambia**.
@@ -50,7 +50,7 @@ sudo usermod -aG docker $USER
 
 - `docker.io`: Docker (29.1.3 en la PC del laboratorio, 2026-12-23).
 - `qemu-user-static` y `binfmt-support`: permiten ejecutar programas de aarch64 en la PC
-  (sección 7). Al instalarlos queda registrado `/proc/sys/fs/binfmt_misc/qemu-aarch64`.
+  (sección 8). Al instalarlos queda registrado `/proc/sys/fs/binfmt_misc/qemu-aarch64`.
 - `usermod -aG docker`: permite usar `docker` sin `sudo`. **Ojo:** equivale a dar acceso de
   administrador sobre la PC. Hace efecto al **cerrar la sesión y volver a entrar**; mientras tanto,
   en una terminal: `newgrp docker` (o anteponer `sg docker -c "..."` a cada comando).
@@ -78,7 +78,7 @@ git clone https://github.com/dfloreaa/point_lio_ros2 point_lio_ws/src/point_lio_
 git -C point_lio_ws/src/point_lio_ros2 checkout a8e2d0d5090af97ead8dd4fac3d37cf3dbb33ff7
 ```
 
-Para la compilación de aarch64 (sección 7), una copia más: `cp -a ~/lidar_ws_humble ~/lidar_ws_arm64`
+Para la compilación de aarch64 (sección 8), una copia más: `cp -a ~/lidar_ws_humble ~/lidar_ws_arm64`
 (antes de compilar nada en `~/lidar_ws_humble`, o borrando después `build/`, `install/` y `log/`).
 
 | En la PC | En el contenedor | En la Jetson |
@@ -243,7 +243,7 @@ valores que en Humble y `ros2 bag play` publica la nube a 12,01 Hz, sin errores.
 importa para el robot: **se graba en la Jetson (Humble) y se procesa en la PC (Jazzy)** sin
 convertir nada.
 
-## 6. Python 3.10
+### 5.4 Python 3.10
 
 Humble usa Python 3.10 (Jazzy, 3.12). Todos los scripts de Python del repositorio (`scripts/` y
 `config/`) se compilaron con el Python 3.10.12 del contenedor (`ast.parse`) sin errores, y no usan
@@ -324,10 +324,119 @@ la PC.
 
 ### 6.3 En la Jetson
 
-Point-LIO se compila igual en la Jetson (aarch64, sección 7), pero **en la fase 1 no se corre a
+Point-LIO se compila igual en la Jetson (aarch64, sección 8), pero **en la fase 1 no se corre a
 bordo**: la Jetson solo graba y el mapa se hace en la PC (Jazzy), para no quitarle recursos a la
 teleoperación del equipo de movilidad (R01, "Convivencia con la teleoperación"). Para la
 navegación (R03–R06) sí corre en la Jetson, como odometría.
+
+## 7. Navegación en Humble (R03, R04, R06)
+
+La simulación con Gazebo (R05) queda en Jazzy: no se porta. Lo que va a correr en el robot
+(Point-LIO como odometría, `base_nivelada.py`, `filtro_cuerpo.py`, AMCL, Nav2 y el puente R06) se
+probó en el contenedor con las grabaciones reales (convertidas con `grabacion_para_humble.py`).
+
+### 7.1 Parámetros de Nav2 para Humble: `config/navegacion/nav2_lidar_humble.yaml`
+
+Nav2 de Humble (1.1.20) y de Jazzy (1.3.13) cambian nombres de plugins y de parámetros. El archivo
+nuevo tiene **los mismos cambios del proyecto** que `nav2_lidar.yaml` (su encabezado los lista) y
+las diferencias de versión, marcadas con `HUMBLE` en los comentarios:
+
+| Tema | Jazzy (`nav2_lidar.yaml`) | Humble (`nav2_lidar_humble.yaml`) |
+|---|---|---|
+| `bt_navigator` | `navigators`, `error_code_names` | No existen; lleva `plugin_lib_names` (lista del original de Humble) y los nodos internos `bt_navigator_navigate_*_rclcpp_node` |
+| Verificador de progreso | `progress_checker_plugins: [...]` | `progress_checker_plugin: "..."` (singular) |
+| Planificador | `nav2_navfn_planner::NavfnPlanner` | `nav2_navfn_planner/NavfnPlanner` |
+| Comportamientos | `nav2_behaviors::Spin`...; `local_costmap_topic`, `global_costmap_topic`, `local_frame` | `nav2_behaviors/Spin`...; `costmap_topic`, `footprint_topic`, `global_frame: odom` |
+| MPPI | Límites de aceleración `ax_max`...; `PathAngleCritic.mode: 0` | Sin límites de aceleración (los aplica el `velocity_smoother`); `forward_preference: true` |
+| Costmaps | `initial_transform_timeout: 60.0` | No existe (Humble espera la transformada sin límite) |
+| `collision_monitor` | `min_points: 6`; `points: "[[x, y], ...]"` (texto) | `max_points: 5`; `points: [x1, y1, x2, y2, ...]` (lista de números) |
+| Costmap suelto (modo `obstaculos`) | Nodo `/obstaculos/costmap` | El ejecutable fuerza `/costmap/costmap`: parámetros bajo `costmap: costmap:` y el launch renombra los tópicos a `/obstaculos/...` |
+
+`scripts/navegacion/navegacion.launch.py` elige el archivo según `$ROS_DISTRO` (y lo muestra en la
+línea `[navegacion.launch] humble modo=...`). En Jazzy no cambia nada.
+
+Errores encontrados y resueltos al probar (2026-12-23):
+
+1. Modo `obstaculos`: `Waiting for service obstaculos/costmap/get_state...` sin fin. En Humble el
+   nodo se llamaba `/costmap/costmap` (`ros2 node list`). Resuelto como indica la tabla.
+2. Modo `navegacion`: `[collision_monitor]: [ZonaLenta]: Error while getting polygon parameters:
+   parameter 'ZonaLenta.points' has invalid type` → lista plana de números.
+3. Modo `navegacion` con Fast DDS (el RMW por defecto de Humble): una de dos corridas se colgó en
+   `Configuring map_server` (la respuesta del servicio de ciclo de vida no llegó). Con
+   **CycloneDDS** (`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`) las corridas siguientes arrancaron
+   completas. CycloneDDS es además el DDS de Unitree y el que fija `config/robot/entorno_ros_robot.sh`.
+4. Al cerrar con Ctrl+C, `filtro_cuerpo.py` terminaba con `RCLError: failed to initialize wait
+   set: the given context is not valid` (en Humble, `rclpy` no siempre lanza
+   `ExternalShutdownException`). Corregido en los 5 nodos propios (`base_nivelada.py`,
+   `filtro_cuerpo.py`, `puente_cmd_vel_r1.py`, `vigilar_datos.py`, `publicar_trayectoria.py`).
+5. Al cerrar, el costmap suelto de Nav2 termina con `exit code -6` en Humble (`-11` en Jazzy): es
+   el cierre brusco de `nav2_costmap_2d`, en las dos distribuciones, después de la evaluación. No
+   afecta los resultados.
+
+### 7.2 Resultados: Humble contra Jazzy con las mismas grabaciones
+
+Mismos comandos que en R03 y R04 (en Humble, la grabación `..._humble`), en la misma PC y el mismo
+día. AMCL es un filtro de partículas (aleatorio) y las pruebas dependen de en qué momento arranca
+cada proceso: hay variación entre corridas **en las dos distribuciones**.
+
+| Prueba | Jazzy 2026-11-20 | Jazzy 2026-12-23 | Humble, Fast DDS | Humble, CycloneDDS |
+|---|---|---|---|---|
+| R03 localización, error medio / % bajo 0,2 m | 0,121 m / 98 % | 0,136 m / 83 % | 0,126 m / 93 % | **0,101 m / 99 %** |
+| R03 pose inicial equivocada: se corrige a los | 30,7 s | 34,6 s | 36,0 s | — |
+| R04 persona caminando, grupo dinámico (mediana / máx.) | 40 / 501 | 85 / 659 | 89 / 707 | 216 / 671 |
+| R04 sala quieta (control) | 20 / 48 | 34 / 73 | 20 / 81 | — |
+| R06 puente `--simular`: límites y watchdog | Correctos | — | — | **Correctos**, igual salida |
+
+- **R03:** Humble localiza igual que Jazzy (error medio 0,10–0,13 m) y también se recupera solo de una
+  pose inicial equivocada (~35 s).
+- **R04:** en todas las corridas, con la persona el grupo dinámico es varias veces mayor que en la
+  sala quieta, y los primeros ~20 s marcan 30–50 celdas (la persona). Después aparece la zona
+  grande que ya se había visto en Jazzy (A CONFIRMAR qué fue); la mediana depende de en qué segundo
+  de la ventana aparece. Es una prueba cualitativa.
+- **R06:** pedido 0,8 / −0,5 / 2,0 → enviado 0,30 / −0,10 / 0,60, y `StopMove()` a los 0,5 s de
+  cortar las órdenes, igual que en Jazzy.
+
+### 7.3 Pila completa de Nav2 en Humble con una grabación
+
+Prueba nueva (no estaba en Jazzy con grabaciones): modo `navegacion`, un destino y el puente
+simulado. Resultado en `resultados/2026-12-23_1030_navegacion_completa_humble/`.
+
+```bash
+# Terminal 1 (contenedor, con CycloneDDS)
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+ros2 launch scripts/navegacion/navegacion.launch.py modo:=navegacion rviz:=false \
+    bag:=bags/2026-11-12_1442_habitacion_vertical_rapido_humble \
+    mapa:=mapas/2026-11-12_1445_habitacion_vertical_rapido
+# Terminal 2
+./scripts/navegacion/puente_cmd_vel_r1.py --simular
+# Terminal 3, a los ~30 s
+for n in map_server amcl controller_server planner_server behavior_server velocity_smoother collision_monitor bt_navigator; do
+    echo "$n: $(ros2 lifecycle get /$n)"; done
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+    "{pose: {header: {frame_id: map}, pose: {position: {x: 0.68, y: 1.88}, orientation: {w: 1.0}}}}"
+```
+
+**Salida obtenida** (2026-12-23, resumida):
+
+```text
+map_server: active [3]          ... (los 8 servidores) ...          bt_navigator: active [3]
+Goal accepted with ID: 44fafde6f0c14173ad33c8aa956c8742
+[planner_server]: GridBased: failed to create plan with tolerance 0.30.
+[simulado] Move(vx=+0.00 m/s, vy=+0.00 m/s, vyaw=+0.07 rad/s)       <- recuperación (spin)
+[WARN] [puente_cmd_vel_r1]: WATCHDOG: sin /cmd_vel hace más de 0.5 s -> StopMove()
+Goal finished with status: ABORTED
+```
+
+- **Verificado en Humble:** los ocho servidores se configuran y activan con
+  `nav2_lidar_humble.yaml` (plugins del planificador, MPPI con sus críticos, comportamientos,
+  `collision_monitor`, árbol de `bt_navigator`), el destino se acepta, corren las recuperaciones
+  (spin, backup, wait) y su `/cmd_vel` pasa por el `velocity_smoother` y el `collision_monitor`
+  hasta el puente.
+- **No verificado en Humble:** que MPPI **siga un camino**. Con esta grabación el planificador no
+  encuentra camino: la trayectoria del sensor pasa siempre por celdas ocupadas o infladas del mapa 2D
+  (iba en la mano, a 0,87 m, sobre los muebles), y una grabación no obedece las órdenes. El
+  seguimiento de caminos se verificó en Gazebo (R05, Jazzy). En Humble queda **A VERIFICAR** con el
+  robot en su soporte (R06, sección 3) o con una simulación en Humble (no se hizo, por decisión).
 
 ## Problemas frecuentes
 
@@ -338,3 +447,6 @@ navegación (R03–R06) sí corre en la Jetson, como odometría.
 | `yaml-cpp: error at line 15, column 11: bad conversion` | Grabación de Jazzy abierta en Humble | Sección 5.2: `grabacion_para_humble.py` |
 | Carpetas de grabación con 3 h de diferencia | Contenedor sin la zona horaria de la PC | Montar `/etc/localtime` (ya lo hace el script) |
 | `ERROR: falta el formato MCAP de rosbag2` | Falta `ros-humble-rosbag2-storage-mcap` | Instalarlo (en la imagen ya está) |
+| `Waiting for service obstaculos/costmap/get_state...` sin fin (Humble) | Launch anterior al 2026-12-23 | Sección 7.1, error 1 |
+| Nav2 se queda en `Configuring map_server` (Humble) | Fast DDS pierde la respuesta del servicio | `export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` (sección 7.1, error 3) |
+| `parameter 'ZonaLenta.points' has invalid type` | Se usó `nav2_lidar.yaml` (Jazzy) en Humble | Usar `nav2_lidar_humble.yaml` (el launch lo elige por `$ROS_DISTRO`) |

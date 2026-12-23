@@ -800,3 +800,23 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
   `ros2 bag play -d 2`: Jazzy volvió a 1 102 546 puntos, idéntico a Humble. El error de cierre
   varía 1–2 cm con el mismo mapa (lo mide `registrar_trayectoria.py` con el reloj de la PC). Paso
   05 actualizado (nota). Se dejaron en `mapas/` tres corridas de prueba (ver `docs/mapas.md`).
+- **Tarea 4 — Navegación en Humble:** `config/navegacion/nav2_lidar_humble.yaml` (desde el
+  `nav2_params.yaml` de `ros-humble-nav2-bringup` 1.1.20, con los cambios del proyecto y las
+  diferencias de versión marcadas `HUMBLE`); `navegacion.launch.py` elige el archivo por
+  `$ROS_DISTRO`. Errores resueltos: (1) modo obstáculos en Humble, `Waiting for service
+  obstaculos/costmap/get_state...`: el ejecutable `nav2_costmap_2d` fuerza el nombre
+  `/costmap/costmap`; parámetros bajo `costmap: costmap:` y tópicos renombrados a `/obstaculos/...`.
+  (2) `[ZonaLenta]: Error while getting polygon parameters: parameter 'ZonaLenta.points' has invalid
+  type`: en Humble es una lista plana de números. (3) Con Fast DDS, una corrida del modo navegación
+  se colgó en `Configuring map_server`; con CycloneDDS arranca completa. (4) Al cerrar, en Humble
+  `RCLError: failed to initialize wait set: the given context is not valid` en `filtro_cuerpo.py`:
+  corregido el manejo del cierre en los 5 nodos propios (en Jazzy ahora también cierran sin el
+  "process has died" de `base_nivelada.py`). Resultados (mismas grabaciones, mismo día):
+  localización 0,126 m (Fast DDS) y 0,101 m (CycloneDDS) contra 0,136 m de Jazzy hoy (0,121 m el
+  20/11); pose equivocada corregida a los 36,0 s (Jazzy hoy 34,6 s); obstáculos con el mismo patrón
+  cualitativo, con mucha variación entre corridas también en Jazzy; puente `--simular` idéntico.
+  Pila completa (modo navegación, destino y puente simulado): los 8 servidores activos, destino
+  aceptado, recuperaciones y `/cmd_vel` hasta el puente; el planificador no encuentra camino porque
+  la trayectoria de la grabación pasa siempre por celdas ocupadas (sensor en la mano sobre los
+  muebles): **el seguimiento de un camino por MPPI en Humble queda A VERIFICAR**. Jazzy vuelto a
+  probar después de los cambios (localización, obstáculos).

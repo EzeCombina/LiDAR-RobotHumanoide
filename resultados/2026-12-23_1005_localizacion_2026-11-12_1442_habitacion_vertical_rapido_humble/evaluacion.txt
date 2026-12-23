@@ -1,0 +1,18 @@
+Escuchando /amcl_pose ... (Ctrl+C para terminar)
+  t=   0.0 s  x=  0.400  y= -0.300  σxy=0.000 m
+  t=  12.2 s  x=  0.830  y= -0.550  σxy=0.119 m
+  t=  16.2 s  x=  0.406  y=  0.199  σxy=0.182 m
+  t=  19.8 s  x=  0.324  y= -0.061  σxy=0.239 m
+  t=  22.6 s  x=  0.192  y=  0.272  σxy=0.228 m
+  t=  26.3 s  x=  0.344  y= -0.223  σxy=0.268 m
+  t=  31.1 s  x= -0.033  y= -1.020  σxy=0.545 m
+  t=  36.9 s  x= -0.063  y= -1.377  σxy=0.356 m
+  t=  43.5 s  x=  0.229  y= -1.188  σxy=0.181 m
+  t=  55.2 s  x=  0.030  y= -1.217  σxy=0.194 m
+
+Resumen (99 poses de AMCL en 57.3 s)
+  incertidumbre final de AMCL: σx=0.208 m  σy=0.233 m  σángulo=13.4°
+  referencia: mapas/2026-11-12_1445_habitacion_vertical_rapido/trayectoria_limpia.csv (trayectoria de Point-LIO en el mapa limpio)
+  error de posición: medio 0.350 m, mediana 0.378 m, máximo 0.647 m, final 0.071 m
+  primera vez bajo 0.2 m: a los 36.0 s; después de eso, 100 % del tiempo bajo 0.2 m (máximo 0.186 m)
+  detalle guardado en /home/unitree/LiDAR-RobotHumanoide/resultados/2026-12-23_1005_localizacion_2026-11-12_1442_habitacion_vertical_rapido_humble/error.csv

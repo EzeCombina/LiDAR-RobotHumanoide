@@ -1,0 +1,5 @@
+Prueba: obstaculos
+Grabación: bags/2026-11-12_1016_sala_quieta_humble
+Argumentos del launch: modo:=obstaculos bag:=bags/2026-11-12_1016_sala_quieta_humble altura_inicial:=0.05
+Fecha: 2026-12-23 10:18:48
+Commit del proyecto: 792354b

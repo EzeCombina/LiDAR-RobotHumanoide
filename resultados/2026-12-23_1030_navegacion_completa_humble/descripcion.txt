@@ -1,0 +1,13 @@
+Prueba: pila completa de Nav2 en Humble (modo navegacion) con grabación + puente_cmd_vel_r1.py --simular
+Grabación: bags/2026-11-12_1442_habitacion_vertical_rapido_humble
+Mapa: mapas/2026-11-12_1445_habitacion_vertical_rapido
+Destino enviado a /navigate_to_pose a los 33 s: (0.68, 1.88) en el marco map
+Entorno: contenedor lidar-humble:x86, RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+Fecha: 2026-12-23 10:30
+Resultado: los 8 servidores (map_server, amcl, controller_server, planner_server, behavior_server,
+  velocity_smoother, collision_monitor, bt_navigator) quedan "active"; destino aceptado; el planificador
+  no encuentra camino (la trayectoria de la grabación pasa siempre por celdas ocupadas o infladas del mapa
+  2D: el sensor iba en la mano sobre los muebles), corren las recuperaciones (spin, backup, wait) y su
+  /cmd_vel llega al puente (13 órdenes, watchdog -> StopMove). Destino ABORTED (esperable con una grabación).
+  Con Fast DDS (por defecto en Humble) el arranque se colgó una vez en "Configuring map_server".
+Archivos: launch.log (fuera de git), puente.log, goal.log

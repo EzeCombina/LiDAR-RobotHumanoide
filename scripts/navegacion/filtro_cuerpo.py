@@ -96,6 +96,12 @@ def main():
         rclpy.spin(nodo)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    except Exception:
+        # Humble: al recibir Ctrl+C, rclpy cierra el contexto y spin() puede fallar con
+        # RCLError ("the given context is not valid") en lugar de
+        # ExternalShutdownException. Si ROS ya se cerró, es un cierre normal.
+        if rclpy.ok():
+            raise
     finally:
         rclpy.try_shutdown()
 
