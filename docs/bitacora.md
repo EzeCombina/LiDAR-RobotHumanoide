@@ -892,3 +892,19 @@ El usuario aprobó el cambio de `procesar_grabacion.sh` (espera de 2 s).
   envía desde un hilo aparte (siempre la orden más reciente), con `--timeout-sdk 0.2` y avisos
   `EL ROBOT NO RESPONDE: código 3102/3104`; watchdog a 0,2 s y cierre en 0,1–0,3 s en todos los
   casos. `--simular` vuelto a probar en Humble y Jazzy. R06 sección 3 nueva.
+- **Grabación "como el robot" (R08, procedimiento):** `docs/robot/pasos/08_grabacion_como_robot.md`.
+  Aclaración: con una grabación no se prueba el lazo cerrado (no obedece las órdenes); se mide que
+  el planificador encuentre camino, que MPPI y el `collision_monitor` den órdenes y la coincidencia
+  entre la orden y el movimiento real. Sensor **invertido** (como `montaje_robot.yaml`; derecho a
+  esa altura no ve nada por debajo), +X adelante, 1,55 m provisorio, persona detrás del soporte,
+  0,2–0,3 m/s, ruta A → B por piso libre a ≥ 0,5 m de los obstáculos; grabación de mapa (quieta 5 s
+  en B) y grabaciones de ida que empiezan en A con el mismo rumbo. Nuevo: `montaje_prueba_robot.yaml`
+  (caja del filtro que incluye a la persona detrás), prueba `navegacion` en
+  `probar_con_grabacion.sh` con `evaluar_navegacion.py` (destino `t=<s>`, `fin` o `x,y,yaw`;
+  reintenta mientras `bt_navigator` rechaza destinos al activarse en Humble), y en el launch la pose
+  inicial de la base desde `trayectoria_limpia.csv` para montajes con el sensor desplazado (con
+  `mano` no cambia: Jazzy vuelto a probar, 0,132 m). Prueba de punta a punta en Humble con la
+  grabación de la habitación: funciona (los números no sirven con esa grabación). Además, en Humble
+  apareció al cerrar `RCLError: failed to shutdown: rcl_shutdown already called` (carrera de
+  `rclpy`): los nodos propios ahora ignoran los errores de cierre; queda un `exit code -2` por el
+  doble `SIGINT` de Ctrl+C + `ros2 launch`, sin consecuencias.

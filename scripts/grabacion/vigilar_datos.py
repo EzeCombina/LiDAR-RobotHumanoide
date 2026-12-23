@@ -32,6 +32,16 @@ SIN_DATOS = 1.5   # segundos sin nubes para considerar que se cortaron los datos
 REPETIR = 2.0     # segundos entre avisos mientras sigue el corte
 
 
+
+def cerrar_ros():
+    """rclpy.try_shutdown() sin errores: en Humble, si Ctrl+C llega justo al cerrar, el
+    manejador de señales de rclpy puede cerrar el contexto al mismo tiempo y aparece
+    "RCLError: failed to shutdown: rcl_shutdown already called" (2026-12-23)."""
+    try:
+        rclpy.try_shutdown()
+    except Exception:
+        pass
+
 def main():
     rclpy.init()
     nodo = Node("vigilar_datos")
@@ -64,15 +74,16 @@ def main():
         rclpy.spin(nodo)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
-    except Exception:
+    except Exception as e:
         # Humble: al recibir Ctrl+C, rclpy cierra el contexto y spin() puede fallar con
-        # RCLError ("the given context is not valid") en lugar de
-        # ExternalShutdownException. Si ROS ya se cerró, es un cierre normal.
-        if rclpy.ok():
+        # RCLError ("the given context is not valid") o InvalidHandle en lugar de
+        # ExternalShutdownException. Si ROS ya se cerró, o es uno de esos errores de
+        # cierre, es un cierre normal.
+        if rclpy.ok() and type(e).__name__ not in ("RCLError", "InvalidHandle"):
             raise
     finally:
         nodo.destroy_node()
-        rclpy.try_shutdown()
+        cerrar_ros()
 
 
 if __name__ == "__main__":

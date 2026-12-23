@@ -8,6 +8,8 @@
 #   2. Según la prueba, corre el evaluador correspondiente mientras se reproduce:
 #        obstaculos   -> evaluar_obstaculos.py   (OBJETIVO 2)
 #        localizacion -> evaluar_localizacion.py (OBJETIVO 1)
+#        navegacion   -> evaluar_navegacion.py   (planificador y MPPI con un destino;
+#                        grabación "como el robot", docs/robot/pasos/08_grabacion_como_robot.md)
 #   3. Al terminar, cierra todo con SIGINT (como Ctrl+C) y espera a que los
 #      nodos terminen, para que no queden procesos colgados.
 #   Los resultados quedan en <carpeta de resultados>/ (por defecto
@@ -20,6 +22,7 @@
 # Cómo se usa:
 #   ./scripts/navegacion/probar_con_grabacion.sh obstaculos <grabación> <altura_inicial> [segundos]
 #   ./scripts/navegacion/probar_con_grabacion.sh localizacion <grabación> <carpeta_mapa> [segundos] [inicio] [altura]
+#   ./scripts/navegacion/probar_con_grabacion.sh navegacion <grabación> <carpeta_mapa> [segundos] [destino] [montaje]
 #
 #   Ejemplos:
 #   ./scripts/navegacion/probar_con_grabacion.sh obstaculos bags/2026-11-12_1028_persona_caminando 0.05 50
@@ -28,6 +31,10 @@
 #       mapas/2026-11-12_1445_habitacion_vertical_rapido 70
 #   (inicio: "mapa" por defecto, o x,y,yaw para probar una pose inicial equivocada;
 #    con x,y,yaw hay que dar la altura inicial del sensor en m, por ejemplo 0.873)
+#   ./scripts/navegacion/probar_con_grabacion.sh navegacion \
+#       bags/<fecha>_robot_ida mapas/<fecha>_robot_ida 60 t=35 prueba_robot
+#   (destino: "fin" por defecto, t=<s> = pose de la grabación del mapa a los <s> s,
+#    o x,y,yaw en el mapa; montaje: prueba_robot por defecto)
 #
 #   Otra carpeta de resultados: RESULTADOS=/ruta ./scripts/navegacion/probar_con_grabacion.sh ...
 # =============================================================================
@@ -79,8 +86,17 @@ case "$PRUEBA" in
         EVALUAR=(./scripts/navegacion/evaluar_localizacion.py --mapa "$MAPA" --duracion "$SEGUNDOS"
                  --csv "$DESTINO/error.csv")
         ;;
+    navegacion)
+        MAPA="${3:?Falta la carpeta del mapa}"
+        SEGUNDOS="${4:-60}"
+        DESTINO_NAV="${5:-fin}"
+        MONTAJE="${6:-prueba_robot}"
+        ARGS=(modo:=navegacion "bag:=$BAG" "mapa:=$MAPA" "montaje:=$MONTAJE")
+        EVALUAR=(./scripts/navegacion/evaluar_navegacion.py --mapa "$MAPA" --destino "$DESTINO_NAV"
+                 --montaje "$MONTAJE" --duracion "$SEGUNDOS" --csv "$DESTINO/ordenes.csv")
+        ;;
     *)
-        echo "ERROR: prueba '$PRUEBA' desconocida (obstaculos | localizacion)."
+        echo "ERROR: prueba '$PRUEBA' desconocida (obstaculos | localizacion | navegacion)."
         exit 1
         ;;
 esac

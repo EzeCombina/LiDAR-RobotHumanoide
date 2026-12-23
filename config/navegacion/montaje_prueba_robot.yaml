@@ -1,0 +1,30 @@
+# =============================================================================
+# montaje_prueba_robot.yaml — Sensor en un soporte "como el robot" (sin el robot)
+# -----------------------------------------------------------------------------
+# Para las grabaciones de docs/robot/pasos/08_grabacion_como_robot.md: el sensor
+# va fijo en un soporte (pie, trípode o carrito) a la altura y con la orientación
+# previstas para el R1 (las de montaje_robot.yaml), y una persona lo lleva
+# caminando DETRÁS del soporte.
+#
+# Igual que montaje_robot.yaml, salvo:
+#   - montaje_xyz[2]: altura REAL del sensor en el soporte (medir del piso a la
+#     cara inferior del sensor, que en el montaje invertido queda arriba, y anotar
+#     acá; 1,55 m por defecto, el valor provisorio del robot). El launch la usa
+#     como altura inicial (el soporte arranca apoyado en el piso).
+#   - filtro_cuerpo.caja: además del soporte (debajo del sensor), quita a la
+#     persona que camina detrás (hasta 0,9 m por detrás de base_link). Sin esto,
+#     la persona aparece como obstáculo detrás del "robot" y en el barrido de AMCL.
+#
+# base_link: punto del piso 0,20 m por detrás del sensor (como en el robot), con
+# +X hacia adelante. El sensor va INVERTIDO (cúpula hacia abajo) y con su +X
+# (el lado opuesto a la salida del cable) hacia ADELANTE.
+# =============================================================================
+base_nivelada:
+  ros__parameters:
+    montaje_xyz: [0.20, 0.0, 1.55]           # medir la altura real del soporte
+    montaje_rpy: [3.141592653589793, 0.0, 0.0]
+    eje_adelante: [1.0, 0.0, 0.0]
+# Caja en base_footprint [x_min, x_max, y_min, y_max, z_min, z_max], en m.
+filtro_cuerpo:
+  ros__parameters:
+    caja: [-0.90, 0.30, -0.35, 0.35, -0.05, 1.90]

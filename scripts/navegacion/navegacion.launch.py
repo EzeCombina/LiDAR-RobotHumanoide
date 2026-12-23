@@ -23,7 +23,8 @@
 #                              (con --clock: todo usa el tiempo de la grabación).
 #   tasa:=1.0                  velocidad de reproducción de la grabación.
 #   espera_bag:=6.0            segundos de espera antes de reproducir (arranque de los nodos).
-#   montaje:=mano|robot        config/navegacion/montaje_<montaje>.yaml (cómo va el sensor).
+#   montaje:=mano|robot|prueba_robot   config/navegacion/montaje_<montaje>.yaml (cómo va el sensor;
+#                              prueba_robot: soporte "como el robot", docs/robot/pasos/08_...).
 #   altura_inicial:=<m>        altura del sensor sobre el piso al arrancar. Por defecto:
 #                              robot -> la del montaje; mano con inicio:=mapa -> la del mapa.
 #   inicio:=mapa | x,y,yaw     pose inicial para AMCL. "mapa": el punto de partida de la
@@ -91,6 +92,24 @@ def pose_de_partida_del_mapa(carpeta):
     return filas[0][3], filas[1][3], math.atan2(filas[1][0], filas[0][0]), filas[2][3]
 
 
+def pose_de_partida_de_la_base(carpeta, montaje_xyz):
+    """(x, y, yaw) de la BASE al empezar la grabación del mapa, para montajes con el
+    sensor desplazado de la base (robot, prueba_robot). Sale de la primera fila de
+    trayectoria_limpia.csv (pose del sensor en el mapa): rumbo = eje +X del sensor en
+    el plano (vale con el sensor derecho o invertido) y la base, montaje_xyz por detrás.
+    A VERIFICAR con la primera grabación "como el robot" (docs/robot/pasos/08_...)."""
+    archivo = os.path.join(carpeta, "trayectoria_limpia.csv")
+    if not os.path.isfile(archivo):
+        return None
+    with open(archivo) as f:
+        f.readline()
+        _, x, y, _, qx, qy, qz, qw = (float(v) for v in f.readline().split(","))
+    yaw = math.atan2(2 * (qx * qy + qz * qw), 1 - 2 * (qy * qy + qz * qz))
+    mx, my = float(montaje_xyz[0]), float(montaje_xyz[1])
+    return (x - (math.cos(yaw) * mx - math.sin(yaw) * my),
+            y - (math.sin(yaw) * mx + math.cos(yaw) * my), yaw)
+
+
 def poner_parametro(datos, clave, valor):
     """Pone clave=valor en todos los bloques ros__parameters (recursivo)."""
     if isinstance(datos, dict):
@@ -135,6 +154,10 @@ def crear(context):
             h_mapa = None
         else:
             x0, y0, yaw0, h_mapa = pose_de_partida_del_mapa(carpeta_mapa)
+            if a["montaje"] != "mano":   # sensor desplazado de la base: pose de la base
+                base = pose_de_partida_de_la_base(carpeta_mapa, p_montaje["montaje_xyz"])
+                if base:
+                    x0, y0, yaw0 = base
     else:
         x0, y0, yaw0 = [float(v) for v in a["inicio"].split(",")]
         h_mapa = None
@@ -146,6 +169,8 @@ def crear(context):
         altura = float(p_montaje["montaje_xyz"][2])
     elif h_mapa is not None:
         altura = h_mapa
+    elif a["montaje"] != "mano":
+        altura = float(p_montaje["montaje_xyz"][2])   # p. ej. prueba_robot: soporte apoyado en el piso
     else:
         raise RuntimeError("indicar altura_inicial:=<m> (altura del sensor sobre el piso al arrancar)")
 
@@ -299,7 +324,7 @@ def generate_launch_description():
         ("bag", "", "carpeta de una grabación para reproducir"),
         ("tasa", "1.0", "velocidad de reproducción de la grabación"),
         ("espera_bag", "6.0", "segundos antes de reproducir la grabación"),
-        ("montaje", "mano", "mano | robot (config/navegacion/montaje_*.yaml)"),
+        ("montaje", "mano", "mano | robot | prueba_robot (config/navegacion/montaje_*.yaml)"),
         ("altura_inicial", "", "altura del sensor sobre el piso al arrancar, en m"),
         ("inicio", "mapa", "pose inicial: mapa | x,y,yaw"),
         ("nube", "", "tópico de la nube de obstáculos"),

@@ -35,6 +35,16 @@ def leer_csv(ruta):
         return [{k: float(v) for k, v in fila.items()} for fila in csv.DictReader(f)]
 
 
+
+def cerrar_ros():
+    """rclpy.try_shutdown() sin errores: en Humble, si Ctrl+C llega justo al cerrar, el
+    manejador de señales de rclpy puede cerrar el contexto al mismo tiempo y aparece
+    "RCLError: failed to shutdown: rcl_shutdown already called" (2026-12-23)."""
+    try:
+        rclpy.try_shutdown()
+    except Exception:
+        pass
+
 def main():
     if len(sys.argv) < 2:
         print("Uso: publicar_trayectoria.py <trayectoria.csv>")
@@ -87,15 +97,16 @@ def main():
         rclpy.spin(nodo)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass  # Ctrl+C o cierre desde ver_mapa.sh
-    except Exception:
+    except Exception as e:
         # Humble: al recibir Ctrl+C, rclpy cierra el contexto y spin() puede fallar con
-        # RCLError ("the given context is not valid") en lugar de
-        # ExternalShutdownException. Si ROS ya se cerró, es un cierre normal.
-        if rclpy.ok():
+        # RCLError ("the given context is not valid") o InvalidHandle en lugar de
+        # ExternalShutdownException. Si ROS ya se cerró, o es uno de esos errores de
+        # cierre, es un cierre normal.
+        if rclpy.ok() and type(e).__name__ not in ("RCLError", "InvalidHandle"):
             raise
     finally:
         nodo.destroy_node()
-        rclpy.try_shutdown()
+        cerrar_ros()
 
 
 if __name__ == "__main__":
