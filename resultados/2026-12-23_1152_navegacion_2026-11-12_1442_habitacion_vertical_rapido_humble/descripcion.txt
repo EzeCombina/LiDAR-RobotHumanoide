@@ -1,0 +1,5 @@
+Prueba: navegacion
+Grabación: bags/2026-11-12_1442_habitacion_vertical_rapido_humble
+Argumentos del launch: modo:=navegacion bag:=bags/2026-11-12_1442_habitacion_vertical_rapido_humble mapa:=mapas/2026-11-12_1445_habitacion_vertical_rapido montaje:=mano
+Fecha: 2026-12-23 11:52:53
+Commit del proyecto: 9d74504

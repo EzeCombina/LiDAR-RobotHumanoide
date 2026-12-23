@@ -1,0 +1,14 @@
+Esperando a AMCL y a Nav2...
+Destino enviado a los 5.4 s de la grabación: (0.35, 0.46, -126°); AMCL ubica a la base en (0.00, 0.00), a 0.58 m
+(Nav2 lo rechazó 4 veces mientras se activaba)
+Nav2 aceptó el destino.
+Resultado de Nav2: ABORTADO
+
+Resumen
+  resultado de Nav2: ABORTADO
+  caminos del planificador: 5; largo del primero 0.02 m, del último 0.02 m; 20 % del tiempo con un camino reciente (< 2 s)
+  órdenes a /cmd_vel: 268 (9.4 por segundo)
+  velocidad pedida: media 0.01 m/s, máx. 0.09 m/s; velocidad real de la grabación: media 0.18 m/s
+  coincidencia orden/movimiento (55 muestras en movimiento): ángulo entre la velocidad pedida y la real: mediana 106°, 0 % bajo 30°
+  sentido del giro pedido igual al real: 16 % (31 muestras girando)
+  detalle guardado en /home/unitree/LiDAR-RobotHumanoide/resultados/2026-12-23_1152_navegacion_2026-11-12_1442_habitacion_vertical_rapido_humble/ordenes.csv
