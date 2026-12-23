@@ -829,3 +829,13 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
   si `eth10` no existe. R01 4.7 reescrita (proponía `ROS_AUTOMATIC_DISCOVERY_RANGE`, opción de
   Jazzy): cada equipo en su dominio, el puente R06 habla con el robot por el SDK (dominio 0) y
   recibe `/cmd_vel` en el 1, `domain_bridge` si hay que compartir algún tópico.
+- **Tarea 5 — Compilación aarch64 con QEMU:** imagen `lidar-humble:arm64` (base
+  `ros:humble-ros-base`, 13 min 24 s). Driver (2 min 51 s, con `lib/aarch64/libunilidar_sdk2.a`) y
+  herramientas del sensor (37 s) compilan sin cambios. Point-LIO: primero
+  `Could NOT find OpenSSL ... (missing: OPENSSL_CRYPTO_LIBRARY)` (falta `libssl-dev` en ros-base;
+  agregado a la imagen y a la lista de la Jetson); con él instalado seguía igual y después
+  `Could NOT find FLANN (missing: FLANN_LIBRARY)`: bajo QEMU, CMake no encuentra librerías en
+  `/usr/lib/aarch64-linux-gnu` y sí por `/lib/aarch64-linux-gnu` (misma carpeta; un proyecto mínimo
+  falla igual; `CMAKE_LIBRARY_PATH` no alcanzó). Con las tres rutas explícitas compila (7 min 49 s,
+  3,1 GB, `MP_PROC_NUM=1`). Binarios `ARM aarch64`; emulados, Point-LIO arranca y el driver abre el
+  puerto 6201. R07 sección 8.

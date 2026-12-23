@@ -37,6 +37,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake git tmux rsync iproute2 iputils-ping sudo time \
     && rm -rf /var/lib/apt/lists/*
 
+# libssl-dev: Point-LIO genera mensajes propios y CMake busca Fast DDS, que pide
+# OpenSSL de desarrollo. osrf/ros:humble-desktop ya lo trae; ros:humble-ros-base
+# (y quizás la Jetson) no: "Could NOT find OpenSSL ... (missing: OPENSSL_CRYPTO_LIBRARY)".
+RUN apt-get update && apt-get install -y --no-install-recommends libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 ARG UID=1000
 ARG GID=1000
 RUN groupadd -g ${GID} unitree && useradd -m -u ${UID} -g ${GID} -s /bin/bash unitree \

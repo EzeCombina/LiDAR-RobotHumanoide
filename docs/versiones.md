@@ -166,5 +166,15 @@ carpetas aparte para no pisar las compilaciones de Jazzy:
 | `~/lidar_ws_humble` | `~/lidar_ws` (x86) | `unilidar_sdk2` @ `0e3c51f`, `point_lio_ws/src/point_lio_ros2` @ `a8e2d0d` |
 | `~/lidar_ws_arm64` | `~/lidar_ws` (aarch64) | Copia de los mismos fuentes, para la compilación emulada |
 
-> El driver ROS 2 del L2 y las herramientas de `scripts/sensor/` compilan sin cambios en Humble x86
-> (2026-12-23).
+> El driver ROS 2 del L2, las herramientas de `scripts/sensor/` y Point-LIO compilan sin cambios en
+> Humble x86 (2026-12-23).
+
+### Compilación para aarch64 (QEMU, imagen `lidar-humble:arm64`, 2026-12-23)
+
+| Elemento | Versión / resultado |
+|---|---|
+| Imagen | `ros:humble-ros-base` arm64 + paquetes de `config/docker/humble/Dockerfile` (incluye `libssl-dev` 3.0.2-0ubuntu1.31) |
+| Python / gcc | 3.10.12 / 11.4.0 |
+| Driver del L2 | Compila sin cambios (2 min 51 s emulado), con `lib/aarch64/libunilidar_sdk2.a` |
+| Herramientas de `scripts/sensor/` | Compilan sin cambios (37 s emulado) |
+| Point-LIO | Compila (7 min 49 s emulado, `MP_PROC_NUM=1`) con rutas de OpenSSL y FLANN explícitas por una rareza de CMake bajo QEMU (R07, 8.3) |

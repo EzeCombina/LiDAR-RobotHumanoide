@@ -169,7 +169,7 @@ ros2 launch config/unitree_lidar_ros2/l2_driver.launch.py modo:=ethernet rviz:=f
 ros2 topic hz /unilidar/cloud      # ~12 Hz esperado
 ros2 topic hz /unilidar/imu        # ~250 Hz esperado
 # Con el driver detenido:
-./scripts/sensor/build_humble/estado_lidar ethernet
+./scripts/sensor/build_humble/estado_lidar udp 10      # IPs de fábrica
 ```
 
 ## 5. Grabación en Humble y grabaciones entre distribuciones
@@ -438,6 +438,63 @@ Goal finished with status: ABORTED
   seguimiento de caminos se verificó en Gazebo (R05, Jazzy). En Humble queda **A VERIFICAR** con el
   robot en su soporte (R06, sección 3) o con una simulación en Humble (no se hizo, por decisión).
 
+## 8. Compilación para la Jetson (aarch64) con QEMU, sin el robot
+
+La Jetson es **aarch64** (ARM de 64 bits). Con QEMU (sección 1) la PC ejecuta programas aarch64 y
+Docker puede usar imágenes `linux/arm64`: se compila exactamente lo que se va a compilar en la
+Jetson, con la librería `lib/aarch64/libunilidar_sdk2.a` del SDK. **Solo se valida que compile y
+arranque**: la emulación es entre 10 y 20 veces más lenta que lo nativo, así que no sirve para
+medir rendimiento.
+
+### 8.1 Imagen y espacio de trabajo
+
+```bash
+./scripts/sistema/contenedor_humble.sh arm64        # la primera vez construye lidar-humble:arm64
+```
+
+Base `ros:humble-ros-base` (arm64, sin interfaz gráfica, como la Jetson) con los mismos paquetes de
+la imagen x86 (sección 3). Construirla tardó **13 min 24 s** (2026-12-23; la instalación de paquetes
+corre emulada). Usa el espacio de trabajo `~/lidar_ws_arm64` (sección 2).
+
+### 8.2 Compilación
+
+Dentro del contenedor aarch64 (`uname -m` → `aarch64`; Python 3.10.12, gcc 11.4.0):
+
+```bash
+cd ~/lidar_ws/unilidar_sdk2/unitree_lidar_ros2 && colcon build
+cd ~/LiDAR-RobotHumanoide/scripts/sensor && cmake -S . -B build_arm64 && make -C build_arm64
+L=/lib/aarch64-linux-gnu      # ver 8.3: solo hace falta con QEMU
+cd ~/lidar_ws/point_lio_ws && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release \
+    -DOPENSSL_CRYPTO_LIBRARY=$L/libcrypto.so -DOPENSSL_SSL_LIBRARY=$L/libssl.so \
+    -DFLANN_LIBRARY=$L/libflann_cpp.so
+```
+
+| Qué | Resultado (2026-12-23) | Tiempo con QEMU | Nativo x86 (sección 4 y 6) |
+|---|---|---|---|
+| Driver `unitree_lidar_ros2` | Compila sin cambios; enlaza `unitree_lidar_sdk/lib/aarch64/libunilidar_sdk2.a` | 2 min 51 s (1,5 GB de memoria) | 17 s |
+| `cambiar_modo_lidar`, `estado_lidar`, `cambiar_ip_lidar` | Compilan sin cambios; `cambiar_ip_lidar` corre emulado y valida las IPs | 37 s | — |
+| Point-LIO | Compila (con las opciones de 8.3); `-DMP_PROC_NUM=1` (un hilo de procesamiento, lo fija su `CMakeLists.txt` fuera de x86) | 7 min 49 s (3,1 GB de memoria) | 56 s |
+
+Comprobaciones: `file` informa `ELF 64-bit LSB pie executable, ARM aarch64` para los tres;
+`ldd` del nodo de Point-LIO no tiene librerías faltantes; emulados, Point-LIO arranca hasta
+`file opened` (queda esperando datos) y el driver abre el puerto (`[UDPHandler] bind udp port
+success. port 6201.`).
+
+### 8.3 Problemas encontrados
+
+1. **`Could NOT find OpenSSL ... (missing: OPENSSL_CRYPTO_LIBRARY)`** al configurar Point-LIO.
+   Point-LIO genera mensajes propios y CMake busca Fast DDS, que pide OpenSSL de desarrollo. La
+   imagen x86 (`osrf/ros:humble-desktop`) ya trae `libssl-dev`; `ros:humble-ros-base` no. Se agregó
+   `libssl-dev` a la imagen. **En la Jetson puede faltar también**: está en la lista de R02, sección 5.
+2. Con `libssl-dev` instalado, el mismo error seguía, y después `Could NOT find FLANN (missing:
+   FLANN_LIBRARY)`. Es una **rareza de la emulación**: bajo QEMU, CMake no encuentra las librerías
+   cuando las busca en `/usr/lib/aarch64-linux-gnu` (aunque el archivo existe y Python lo ve), y sí
+   las encuentra por `/lib/aarch64-linux-gnu`, que es la misma carpeta. Un proyecto CMake mínimo
+   con `find_package(OpenSSL)` falla igual. Se resolvió indicando las tres rutas a mano
+   (`OPENSSL_CRYPTO_LIBRARY`, `OPENSSL_SSL_LIBRARY`, `FLANN_LIBRARY`); `CMAKE_LIBRARY_PATH` no
+   alcanzó. En x86 no pasa; en la Jetson (aarch64 nativo) **no debería pasar** (A VERIFICAR): compilar
+   primero sin esas opciones.
+
 ## Problemas frecuentes
 
 | Síntoma | Causa | Solución |
@@ -449,4 +506,6 @@ Goal finished with status: ABORTED
 | `ERROR: falta el formato MCAP de rosbag2` | Falta `ros-humble-rosbag2-storage-mcap` | Instalarlo (en la imagen ya está) |
 | `Waiting for service obstaculos/costmap/get_state...` sin fin (Humble) | Launch anterior al 2026-12-23 | Sección 7.1, error 1 |
 | Nav2 se queda en `Configuring map_server` (Humble) | Fast DDS pierde la respuesta del servicio | `export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` (sección 7.1, error 3) |
+| `Could NOT find OpenSSL` al compilar Point-LIO | Falta `libssl-dev` | Instalarlo (sección 8.3) |
+| `Could NOT find OpenSSL` o `FLANN` con `libssl-dev` instalado, en el contenedor aarch64 | Rareza de CMake bajo QEMU | Rutas explícitas (sección 8.2) |
 | `parameter 'ZonaLenta.points' has invalid type` | Se usó `nav2_lidar.yaml` (Jazzy) en Humble | Usar `nav2_lidar_humble.yaml` (el launch lo elige por `$ROS_DISTRO`) |
