@@ -820,3 +820,12 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
   la trayectoria de la grabación pasa siempre por celdas ocupadas (sensor en la mano sobre los
   muebles): **el seguimiento de un camino por MPPI en Humble queda A VERIFICAR**. Jazzy vuelto a
   probar después de los cambios (localización, obstáculos).
+- **Tarea 6 — Entorno de ROS 2 compartido:** `config/robot/entorno_ros_robot.sh` (se carga con
+  `source`): CycloneDDS, `ROS_DOMAIN_ID=1` (otro con `DOMINIO_LIDAR`), modo `local`
+  (`ROS_LOCALHOST_ONLY=1` en Humble, `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` en Jazzy) para la fase 1
+  y modo `red` (`CYCLONEDDS_URI` con la interfaz `ROBOT_IFACE`, por defecto `eth10`, A VERIFICAR).
+  Todos los valores **A ACORDAR con el equipo de movilidad**. Probado en el contenedor Humble: el
+  mismo entorno recibe, un nodo en el dominio 0 no; el modo red funciona con otra interfaz y avisa
+  si `eth10` no existe. R01 4.7 reescrita (proponía `ROS_AUTOMATIC_DISCOVERY_RANGE`, opción de
+  Jazzy): cada equipo en su dominio, el puente R06 habla con el robot por el SDK (dominio 0) y
+  recibe `/cmd_vel` en el 1, `domain_bridge` si hay que compartir algún tópico.

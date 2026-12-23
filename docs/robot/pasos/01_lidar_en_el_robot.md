@@ -397,24 +397,56 @@ Diferencias con la guía:
 - El launch del proyecto (`l2_driver.launch.py`) usa `OpaqueFunction`, que existe en Foxy.
   **A VERIFICAR.**
 
-### 4.7 Que los datos no salgan a la red del robot
+### 4.7 Entorno de ROS 2 compartido con el equipo de movilidad
 
-Si se graba en la Jetson y nadie mira en vivo, conviene que la nube de puntos (unos 2 MB/s) no
-viaje por la red interna del robot, que también usa la computadora de movimiento (DDS, dominio 0):
+En la Jetson ya corren nodos de ROS 2 Humble del equipo de movilidad (teleoperación con el visor
+XR), y la computadora de movimiento del robot (PC1) habla DDS en el **dominio 0** (tópicos `rt/*`
+de Unitree). Los nodos del proyecto se configuran con un solo archivo,
+`config/robot/entorno_ros_robot.sh`, que se carga con `source` en cada terminal:
 
 ```bash
-export ROS_DOMAIN_ID=1                          # distinto del dominio 0 de Unitree
-export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST  # Jazzy: solo procesos de la misma máquina
-# En Foxy (camino B), en lugar de la anterior: export ROS_LOCALHOST_ONLY=1
+source ~/LiDAR-RobotHumanoide/config/robot/entorno_ros_robot.sh          # modo local (fase 1)
+source ~/LiDAR-RobotHumanoide/config/robot/entorno_ros_robot.sh red      # ver en vivo desde la PC
+entorno_ros_robot_mostrar                                                # qué quedó configurado
 ```
 
-Poner estas líneas en **todas** las terminales (driver y grabación) o en `~/.bashrc` del
-contenedor. **A VERIFICAR** que no afecten a los servicios de Unitree (no deberían: son variables
-de los procesos propios).
+| Variable | Valor propuesto | Por qué | Estado |
+|---|---|---|---|
+| `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | Es el DDS de Unitree (CycloneDDS 0.10.x, el mismo que usa `rmw_cyclonedds` de Humble). Además, con Fast DDS (el de Humble por defecto) Nav2 se colgó una vez al arrancar (R07, 7.1) | **A ACORDAR** |
+| `ROS_DOMAIN_ID` | `1` (cambiar con `DOMINIO_LIDAR=<n>`) | Separa los tópicos del proyecto (nube de ~2 MB/s, `/tf`, costmaps) del dominio 0 de Unitree y de los nodos que estén en él. Evita que **dos árboles `/tf`** (el nuestro: `map`, `odom`, `base_footprint`; y el que publique la teleoperación) se mezclen | **A ACORDAR** |
+| Modo `local`: `ROS_LOCALHOST_ONLY=1` | Fase 1 (solo grabar) | Ningún dato del LiDAR sale de la Jetson: no carga la red del robot ni la de la PC de teleoperación | Probado en Humble (contenedor) |
+| Modo `red`: `CYCLONEDDS_URI` con la interfaz `ROBOT_IFACE` | Ver en vivo desde la PC del LiDAR (RViz) o navegación con la PC | DDS solo por la placa cableada del robot (`eth10` según un *issue* del R1; **A VERIFICAR** con `relevar_jetson.sh`), no por Wi-Fi ni por `docker0` | Probado en Humble con otra interfaz |
 
-Para ver en vivo desde la PC (RViz) no usar `LOCALHOST`, y usar la misma distribución en ambos
-lados: Jazzy (contenedor) en la Jetson y Jazzy en la PC. Jazzy y Foxy no se comunican de forma
-confiable.
+`ROS_AUTOMATIC_DISCOVERY_RANGE` (lo que proponía la versión anterior de esta sección) es una opción
+de Jazzy; en Humble existe `ROS_LOCALHOST_ONLY`. El archivo usa la que corresponde según la
+distribución.
+
+**Prueba sin el robot** (2026-12-23, contenedor Humble, `ros2 topic pub` con el entorno del
+proyecto en modo `local` y `ros2 topic echo` con distintos entornos):
+
+| Quién escucha | Recibe |
+|---|---|
+| Mismo entorno (dominio 1, CycloneDDS, local) | Sí |
+| Dominio 0 (como Unitree o un nodo en el dominio por defecto) | **No** |
+| Dominio 1 en la misma máquina, sin `ROS_LOCALHOST_ONLY` | Sí (el modo local solo impide salir de la máquina) |
+| Dominio 1 con Fast DDS | Sí (CycloneDDS y Fast DDS se entienden en el mismo dominio) |
+| Modo `red` (CycloneDDS en una interfaz) | Sí; si la interfaz no existe, avisa: `AVISO, no existe la interfaz 'eth10'` |
+
+**Cómo convivimos con la teleoperación (propuesta, A ACORDAR):**
+
+1. Cada equipo en su dominio: movilidad donde ya está (probablemente 0, A VERIFICAR con
+   `relevar_jetson.sh`), el LiDAR y la navegación en el 1. Nadie cambia su `~/.bashrc`: el archivo
+   del proyecto se carga solo en las terminales del proyecto (y fuerza el dominio 1 aunque el
+   `~/.bashrc` diga otro).
+2. El puente R06 es la única pieza que habla con el robot: recibe `/cmd_vel` en el dominio 1 (ROS 2)
+   y manda la marcha con el SDK de Unitree, que abre su propio DDS en el dominio 0
+   (`ChannelFactoryInitialize(0, interfaz)`), sin depender de `ROS_DOMAIN_ID`.
+3. Si la teleoperación necesita algún dato nuestro (por ejemplo, la pose en el mapa para mostrarla
+   en el visor), se acuerda el tópico y se pasa entre dominios con `domain_bridge`
+   (`ros-humble-domain-bridge`, A VERIFICAR) o se suma ese nodo al dominio 1.
+4. Antes de la primera prueba con el robot: correr `relevar_jetson.sh` en la terminal del compañero
+   (muestra su `RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, `CYCLONEDDS_URI` y los nodos que ve) y ajustar
+   este archivo si hace falta, **solo acá**.
 
 ## 5. Grabar con el robot (Fase 1)
 
