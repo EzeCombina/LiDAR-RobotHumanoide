@@ -132,7 +132,7 @@ corre en un contenedor; Jazzy sigue siendo el sistema de la PC.
 | Imagen | Digest | Uso |
 |---|---|---|
 | `osrf/ros:humble-desktop` (amd64) | `sha256:262bea8c4fc5b9aa5a1d44c4fabd880073b5c724ca07fd87f3aa1a4406e978b3` (descargada 2026-12-23) | Base de `lidar-humble:x86` |
-| `ros:humble-ros-base` (arm64) | `sha256:c9216ad36f6d7c69994cb192df28f6d325766dc2e0851f0c2809f438d7e5c221` (descargada 2026-12-23) | Base de `lidar-humble:arm64` |
+| `ros:humble-ros-base` (arm64) | `sha256:c9216ad36f6d7c69994cb192df28f6d325766dc2e0851f0c2809f438d7e5c221` (descargada 2026-12-23) | Base de `lidar-humble:arm64`  (**borrada** el 2026-12-23, junto con `lidar-humble:arm64`, después de validar la compilación) |
 
 Receta: `config/docker/humble/Dockerfile`. Imágenes propias: `lidar-humble:x86` y
 `lidar-humble:arm64` (no se publican; se construyen con `scripts/sistema/contenedor_humble.sh`).

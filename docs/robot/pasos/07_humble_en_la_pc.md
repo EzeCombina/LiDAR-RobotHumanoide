@@ -480,6 +480,14 @@ Comprobaciones: `file` informa `ELF 64-bit LSB pie executable, ARM aarch64` para
 `file opened` (queda esperando datos) y el driver abre el puerto (`[UDPHandler] bind udp port
 success. port 6201.`).
 
+!!! nota "Imagen aarch64 borrada (2026-12-23)"
+    Una vez validada la compilación, se borraron `lidar-humble:arm64`, `ros:humble-ros-base`,
+    `~/lidar_ws_arm64` y `scripts/sensor/build_arm64` para liberar disco (Docker pasó de 9,6 a
+    5,1 GB; `/` de 13 a 17 GB libres). Para repetir la prueba: `cp -a ~/lidar_ws_humble
+    ~/lidar_ws_arm64` sin `build/`, `install/` ni `log/` (sección 2) y
+    `./scripts/sistema/contenedor_humble.sh arm64` (reconstruye la imagen, ~15 min).
+    Para ver qué ocupa cada imagen: `docker system df -v` (las capas compartidas no se suman).
+
 ### 8.3 Problemas encontrados
 
 1. **`Could NOT find OpenSSL ... (missing: OPENSSL_CRYPTO_LIBRARY)`** al configurar Point-LIO.

@@ -864,3 +864,14 @@ estaba instalado; el asistente no puede usar `sudo` y la instalación la hace el
 dominio, IPs e interfaz; respaldo del NVMe; todo lo de la lista del día del robot. Sin robot:
 prueba en vivo con el sensor en Humble (driver, `estado_lidar`, por Ethernet y por USB), ensayo de
 `cambiar_ip_lidar` con el sensor (R01, 2.3) y seguimiento de un camino por MPPI en Humble.
+
+## 2026-12-23 (continuación) — Disco, SDK de Unitree en el puente y grabación "como el robot"
+
+El usuario aprobó el cambio de `procesar_grabacion.sh` (espera de 2 s).
+
+- **Disco:** Docker ocupaba 9,6 GB (`docker system df -v`). Con la confirmación del usuario se
+  borraron `lidar-humble:arm64`, `ros:humble-ros-base`, dos imágenes viejas sin nombre (arm64 antes
+  de `libssl-dev` y x86 antes de reconstruirla), `~/lidar_ws_arm64` y `scripts/sensor/build_arm64`.
+  Quedan `lidar-humble:x86` (5,09 GB) y su base `osrf/ros:humble-desktop` (comparten capas): Docker
+  en 5,1 GB, `/` de 13 a 17 GB libres. La estimación previa (6,5–7 GB) fue alta por las capas
+  compartidas. R07 8 indica cómo regenerar la imagen aarch64.
